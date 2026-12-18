@@ -2,7 +2,7 @@
 
 [12 baseline entry points](baselines/README.md) · [Raw-data setup](BASELINES.md) · [Evaluation protocol](PROTOCOL.md) · [RootMosaic collection code](../README.md)
 
-This repository contains the evaluation code and saved rankings for 12 RCA methods on RM-TT and RM-RS. The fastest way to inspect a result is to rebuild it from the frozen predictions. This takes a few seconds on a CPU and requires no downloads.
+This repository contains the evaluation code and saved rankings for 12 RCA methods on RM-TT and RM-RS. 
 
 ## Quick start
 
