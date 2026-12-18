@@ -1,0 +1,164 @@
+diff --git a/RCAEval/e2e/__init__.py b/RCAEval/e2e/__init__.py
+--- a/RCAEval/e2e/__init__.py
++++ b/RCAEval/e2e/__init__.py
+@@ -57,11 +57,23 @@
+     from .run import run
+     from .mscred import mscred
+     from .tracerca import tracerca
+-    from .torai import torai
++    try:
++        from .torai import torai
++    except Exception:
++        torai = None  # type: ignore[assignment]
+ else:
+-    from .rcd import rcd
+-    from .mmrcd import mmrcd
+-    from .torai import torai
++    try:
++        from .rcd import rcd
++    except Exception:
++        rcd = None  # type: ignore[assignment]
++    try:
++        from .mmrcd import mmrcd
++    except Exception:
++        mmrcd = None  # type: ignore[assignment]
++    try:
++        from .torai import torai
++    except Exception:
++        torai = None  # type: ignore[assignment]
+ 
+ 
+ def dummy(data, inject_time=None, dataset=None, *args, **kwargs):
+@@ -149,7 +161,7 @@
+         # anomal_df is the rest
+         anomal_df = data.tail(len(data) - anomalies[0])
+ 
+-        print(f"{len(normal_df)=} {len(anomal_df)=}")
++        print(f"len(normal_df)={len(normal_df)} len(anomal_df)={len(anomal_df)}")
+ 
+     normal_df = preprocess(
+         data=normal_df, dataset=dataset, dk_select_useful=kwargs.get("dk_select_useful", False)
+@@ -195,7 +207,7 @@
+         # anomal_df is the rest
+         anomal_df = data.tail(len(data) - anomalies[0])
+ 
+-        print(f"{len(normal_df)=} {len(anomal_df)=}")
++        print(f"len(normal_df)={len(normal_df)} len(anomal_df)={len(anomal_df)}")
+ 
+     # preprocess data
+     normal_df = preprocess(
+diff --git a/RCAEval/e2e/microrank.py b/RCAEval/e2e/microrank.py
+--- a/RCAEval/e2e/microrank.py
++++ b/RCAEval/e2e/microrank.py
+@@ -656,6 +656,19 @@
+     normal_traceid = normal_df["traceID"].unique()
+ 
+     anomal_df  = span_df[span_df["startTime"] + span_df["duration"] >= inject_time]
++
++    # Operations absent before injection have no valid baseline and must not
++    # be treated as anomalous by default.
++    known_operations = set(normal_slo)
++    unscored_df = anomal_df[~anomal_df["operation"].isin(known_operations)]
++    unscored_operations = sorted(unscored_df["operation"].dropna().unique().tolist())
++    anomal_df = anomal_df[anomal_df["operation"].isin(known_operations)].copy()
++    if anomal_df.empty:
++        return {
++            "ranks": [],
++            "unscored_operations": unscored_operations,
++            "unscored_span_count": int(len(unscored_df)),
++        }
+     
+     normal_df["mean"] = normal_df["operation"].apply(lambda op: normal_slo[op]["mean"])
+     normal_df["std"] = normal_df["operation"].apply(lambda op: normal_slo[op]["std"])
+@@ -704,9 +717,11 @@
+     # print(top_list, score_list)
+     return {
+         "ranks": top_list,
++        "unscored_operations": unscored_operations,
++        "unscored_span_count": int(len(unscored_df)),
+     }
+   
+ 
+ 
+ if __name__ == "__main__":
+-    main()
+\ No newline at end of file
++    main()
+diff --git a/RCAEval/e2e/tracerca.py b/RCAEval/e2e/tracerca.py
+--- a/RCAEval/e2e/tracerca.py
++++ b/RCAEval/e2e/tracerca.py
+@@ -56,6 +56,19 @@
+     # 1. TRACE ANOMALY DETECTION
+     normal_slo = get_operation_slo(normal_df)
+ 
++    # Operations absent before injection have no valid baseline and must not
++    # be treated as anomalous by default.
++    known_operations = set(normal_slo)
++    unscored_df = anomal_df[~anomal_df["operation"].isin(known_operations)]
++    unscored_operations = sorted(unscored_df["operation"].dropna().unique().tolist())
++    anomal_df = anomal_df[anomal_df["operation"].isin(known_operations)].copy()
++    if anomal_df.empty:
++        return {
++            "ranks": [],
++            "unscored_operations": unscored_operations,
++            "unscored_span_count": int(len(unscored_df)),
++        }
++
+     anomal_df["mean"] = anomal_df["operation"].apply(lambda op: normal_slo[op]["mean"])
+     anomal_df["std"] = anomal_df["operation"].apply(lambda op: normal_slo[op]["std"])
+     anomal_df["abnormal"] = anomal_df["duration"] / 1_000 >= anomal_df["mean"] + 3 * anomal_df["std"]
+@@ -95,9 +108,11 @@
+     # print(top_list, score_list)
+     return {
+         "ranks": ranks,
++        "unscored_operations": unscored_operations,
++        "unscored_span_count": int(len(unscored_df)),
+     }
+   
+ 
+ 
+ if __name__ == "__main__":
+-    main()
+\ No newline at end of file
++    main()
+diff --git a/RCAEval/graph_heads/__init__.py b/RCAEval/graph_heads/__init__.py
+--- a/RCAEval/graph_heads/__init__.py
++++ b/RCAEval/graph_heads/__init__.py
+@@ -75,9 +75,9 @@
+                 output_adj[i, j] = output_adj[j, i] = 1
+ 
+             else:
+-                raise ValueError(f"Unexpected value: {adj[i, j]=}, {adj[j, i]=}")
++                raise ValueError(f"Unexpected value: adj[i, j]={adj[i, j]}, adj[j, i]={adj[j, i]}")
+     
+     return output_adj
+ 
+ # def finalize_undirected_adj(adj : np.ndarray) -> np.ndarray:
+-#     pass
+\ No newline at end of file
++#     pass
+diff --git a/RCAEval/graph_heads/rht.py b/RCAEval/graph_heads/rht.py
+--- a/RCAEval/graph_heads/rht.py
++++ b/RCAEval/graph_heads/rht.py
+@@ -11,8 +11,12 @@
+ import pandas as pd
+ from scipy.stats import norm
+ from sklearn.linear_model import LinearRegression
+-from sklearn.linear_model._base import LinearModel
+ from sklearn.preprocessing import StandardScaler
++
++try:
++    from sklearn.linear_model._base import LinearModel
++except ImportError:
++    from sklearn.linear_model.base import LinearModel
+ 
+ from RCAEval.classes.data import CaseData, MemoryDataLoader
+ from RCAEval.classes.graph import Graph, MemoryGraph, Node
+@@ -307,6 +311,7 @@
+     # == prepare the graph
+     nodes = [Node(name.split("_")[0], name.split("_")[1]) for name in node_names if name != "time"]
+     graph = nx.DiGraph()
++    graph.add_nodes_from(nodes)
+ 
+     # convert adj to edges
+     node_num = len(adj)

@@ -1,0 +1,3 @@
+# Offline replay and tests use Python 3.10+ standard library only.
+# Optional figure rendering:
+matplotlib>=3.5

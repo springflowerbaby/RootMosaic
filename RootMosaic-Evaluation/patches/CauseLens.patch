@@ -1,0 +1,1285 @@
+diff --git a/RCA/dataset.py b/RCA/dataset.py
+--- a/RCA/dataset.py
++++ b/RCA/dataset.py
+@@ -189,35 +189,86 @@
+ 
+                 node_feats = {}
+                 edge_feats = {}
+-                try:
+-                    # read node feat
+-                    for ntype in self.ntypes:
+-                        dir = os.path.join(self.data_dir, f'feats/{date}/{ntype}')
+-                        file = datetime.fromtimestamp(timestamp_at_minute
+-                                                     ).strftime(f'{ntype}_feats_%Y-%m-%d %H:%M:%S.csv')
+-                        df = pd.read_csv(os.path.join(dir, file))
++                file_missing = False
++                
++                # read node feat
++                for ntype in self.ntypes:
++                    dir = os.path.join(self.data_dir, f'feats/{date}/{ntype}')
++                    # Windows 文件名不能包含 ":"，将时间格式中的 ":" 替换为 "-"
++                    time_str = datetime.fromtimestamp(timestamp_at_minute).strftime('%Y-%m-%d %H:%M:%S')
++                    time_safe = time_str.replace(":", "-")
++                    file = f'{ntype}_feats_{time_safe}.csv'
++                    file_path = os.path.join(dir, file)
++                    
++                    if not os.path.exists(file_path):
++                        # 文件不存在，使用零值填充
++                        num_nodes = num_nodes_dict[ntype]
++                        num_feats = len(self.node_feature_selector[ntype])
++                        node_feats[ntype] = th.zeros((num_nodes, num_feats)).float()
++                        file_missing = True
++                        continue
++                    
++                    try:
++                        df = pd.read_csv(file_path)
++                        # Ensure we only take features for nodes that exist in the graph
++                        num_nodes = num_nodes_dict[ntype]
++                        if len(df) > num_nodes:
++                            df = df.iloc[:num_nodes]
++                        elif len(df) < num_nodes:
++                            logger.warning(f'Feature CSV has {len(df)} rows but graph has {num_nodes} nodes for {ntype}. Padding with zeros.')
++                            # Pad with zeros if we have fewer rows
++                            missing_rows = num_nodes - len(df)
++                            padding_df = pd.DataFrame(0, index=range(missing_rows), columns=df.columns)
++                            df = pd.concat([df, padding_df], ignore_index=True)
+                         node_feats[ntype] = th.tensor(df[self.node_feature_selector[ntype]].values).float()
++                    except Exception as e:
++                        logger.error(f'Error reading {file_path}: {e}')
++                        # 出错时使用零值
++                        num_nodes = num_nodes_dict[ntype]
++                        num_feats = len(self.node_feature_selector[ntype])
++                        node_feats[ntype] = th.zeros((num_nodes, num_feats)).float()
++                        file_missing = True
+ 
+                     # read edge feat
+                     dir = os.path.join(self.data_dir, f'feats/{date}/edge')
+-                    file = datetime.fromtimestamp(timestamp_at_minute).strftime('edge_feats_%Y-%m-%d %H:%M:%S.csv')
+-                    df = pd.read_csv(os.path.join(dir, file))
++                    time_str = datetime.fromtimestamp(timestamp_at_minute).strftime('%Y-%m-%d %H:%M:%S')
++                    time_safe = time_str.replace(":", "-")
++                    file = f'edge_feats_{time_safe}.csv'
++                file_path = os.path.join(dir, file)
++                
++                if not os.path.exists(file_path):
++                    # 文件不存在，使用零值填充
+                     for etype, (src, dst) in edge_dict.items():
+-                        src = src.tolist()
+-                        dst = dst.tolist()
+-                        if self.edge_reverse:
+-                            etype_str = etype[-1] + '2' + etype[0]
+-                            edge_feat_df = df[df['etype'] == etype_str]
+-                            edge_feat_df = edge_feat_df.rename(columns={'src': 'dst', 'dst': 'src'})
+-                        else:
+-                            etype_str = etype[0] + '2' + etype[-1]
+-                            edge_feat_df = df[df['etype'] == etype_str]
+-                        edge_feat_df = edge_feat_df.set_index(['src', 'dst'])
+-                        edge_feat_df = edge_feat_df.reindex(pd.MultiIndex.from_arrays([src, dst], names=['src', 'dst']))
+-                        edge_feats[etype] = th.tensor(edge_feat_df['count'].values).unsqueeze(dim=1).float()
+-                except Exception as e:
+-                    logger.error(e)
+-                    continue
++                        num_edges = len(src)
++                        edge_feats[etype] = th.zeros((num_edges, 1)).float()
++                    file_missing = True
++                else:
++                    try:
++                        df = pd.read_csv(file_path)
++                        for etype, (src, dst) in edge_dict.items():
++                            src = src.tolist()
++                            dst = dst.tolist()
++                            if self.edge_reverse:
++                                etype_str = etype[-1] + '2' + etype[0]
++                                edge_feat_df = df[df['etype'] == etype_str]
++                                edge_feat_df = edge_feat_df.rename(columns={'src': 'dst', 'dst': 'src'})
++                            else:
++                                etype_str = etype[0] + '2' + etype[-1]
++                                edge_feat_df = df[df['etype'] == etype_str]
++                            edge_feat_df = edge_feat_df.set_index(['src', 'dst'])
++                            edge_feat_df = edge_feat_df.reindex(pd.MultiIndex.from_arrays([src, dst], names=['src', 'dst']))
++                            edge_feats[etype] = th.tensor(edge_feat_df['count'].values).unsqueeze(dim=1).float()
++                    except Exception as e:
++                        logger.error(f'Error reading {file_path}: {e}')
++                        # 出错时使用零值
++                        for etype, (src, dst) in edge_dict.items():
++                            num_edges = len(src)
++                            edge_feats[etype] = th.zeros((num_edges, 1)).float()
++                        file_missing = True
++                
++                # 如果文件缺失，记录警告但不跳过
++                if file_missing:
++                    logger.warning(f'Missing feature files for timestamp {timestamp_at_minute} ({time_str}), using zero values.')
+ 
+                 # mask_prepare
+                 if self.is_mask:
+@@ -280,6 +331,11 @@
+             self.groundtruths.append(groundtruth)
+ 
+         # process extreme and missing values
++        if len(self.graphs) == 0:
++            logger.error(f'No graphs loaded for dates {self.dates} with failure_types {self.failure_types}. '
++                        f'Please check if the test dates have matching failure data or if failure_types are correct.')
++            raise ValueError(f'No graphs loaded. Check test dates and failure_types configuration.')
++        
+         self.get_nan_nodes()
+         self.get_nan_edges()
+ 
+@@ -331,8 +387,14 @@
+                         stk[i] = scaler.fit_transform(slice)
+                         self.node_scalers[ntype].append(scaler)
+                     else:
+-                        scaler = node_scalers[ntype][i]
+-                        stk[i] = scaler.transform(slice)
++                        # 检查索引是否有效，如果无效则创建新的 scaler
++                        if ntype in node_scalers and i < len(node_scalers[ntype]):
++                            scaler = node_scalers[ntype][i]
++                            stk[i] = scaler.transform(slice)
++                        else:
++                            # 如果索引超出范围或节点类型不存在，创建新的 scaler 并拟合
++                            scaler = dp(self.scaler_instance)
++                            stk[i] = scaler.fit_transform(slice)
+                         self.node_scalers[ntype].append(scaler)
+ 
+                 stk = stk.swapaxes(0, 1)
+@@ -377,8 +439,14 @@
+                         scaler = dp(self.scaler_instance)
+                         stk[i] = scaler.fit_transform(slice)
+                     else:
+-                        scaler = edge_scalers[etype][i]
+-                        stk[i] = scaler.transform(slice)
++                        # 检查索引是否有效，如果无效则创建新的 scaler
++                        if i < len(edge_scalers[etype]):
++                            scaler = edge_scalers[etype][i]
++                            stk[i] = scaler.transform(slice)
++                        else:
++                            # 如果索引超出范围，创建新的 scaler 并拟合
++                            scaler = dp(self.scaler_instance)
++                            stk[i] = scaler.fit_transform(slice)
+                     self.edge_scalers[etype].append(scaler)
+ 
+                 stk = stk.swapaxes(0, 1)
+@@ -497,6 +565,13 @@
+             return self.nan_nodes
+ 
+         self.nan_nodes = {}
++        if len(self.graphs) == 0:
++            logger.warning('No graphs loaded, returning empty nan_nodes dictionary.')
++            # Return empty nan_nodes for each node type
++            for ntype in self.ntypes:
++                self.nan_nodes[ntype] = th.tensor([])
++            return self.nan_nodes
++
+         for ntype in self.graphs[0].ntypes:
+             nans = []
+             for g in self.graphs:
+@@ -515,6 +590,13 @@
+             return self.nan_edges
+ 
+         self.nan_edges = {}
++        if len(self.graphs) == 0:
++            logger.warning('No graphs loaded, returning empty nan_edges dictionary.')
++            # Return empty nan_edges for each edge type
++            for etype in self.etypes:
++                self.nan_edges[etype] = th.tensor([])
++            return self.nan_edges
++
+         for etype in self.graphs[0].canonical_etypes:
+             nans = []
+ 
+@@ -610,9 +692,11 @@
+ 
+     def generate_hash_id(self):
+         # 将所有变量值转换为字符串并连接起来
++        dates_str = ''.join(self.dates) if self.dates is not None else ''
++        failure_types_str = ''.join(self.failure_types) if self.failure_types is not None else ''
+         data_str = ''.join([
+             str(self.data_dir),
+-            ''.join(self.dates),
++            dates_str,
+             str(self.node_feature_selector),
+             # str(self.edge_feature_selector),
+             str(self.ntypes),
+@@ -622,7 +706,7 @@
+             str(self.is_mask),
+             str(self.max_samples),
+             str(self.failure_duration),
+-            ''.join(self.failure_types),
++            failure_types_str,
+             str(self.process_extreme),
+             str(self.process_miss),
+             str(self.use_split_info)
+@@ -655,6 +739,9 @@
+     def save(self):
+         # 生成哈希ID
+         hash_id = self.generate_hash_id()
++        # 确保缓存目录存在
++        cache_dir = "./cache"
++        os.makedirs(cache_dir, exist_ok=True)
+         # 保存数据到缓存文件
+         cache_file = f"./cache/{self._name}_cache_{hash_id}.pkl"
+         data = (
+diff --git a/RCA/log.py b/RCA/log.py
+--- a/RCA/log.py
++++ b/RCA/log.py
+@@ -5,7 +5,8 @@
+ 
+ 
+ def get_cur_time():
+-    return datetime.now().strftime('%Y_%m_%d_%H_%M')
++    # 加上秒级时间戳，避免同一分钟内多次运行导致日志文件名冲突
++    return datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
+ 
+ 
+ class Logger():
+@@ -22,6 +23,8 @@
+             log_path = log_path_prefix + self.base_log_path
+ 
+         log_path = os.path.join(os.path.dirname(__file__), 'log', log_path)
++        # 确保日志目录存在，避免某些机器/并发情况下 FileHandler 打开失败
++        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+ 
+         # 创建一个logger
+         self.logger = logging.getLogger(loggername)
+diff --git a/RCA/main.py b/RCA/main.py
+--- a/RCA/main.py
++++ b/RCA/main.py
+@@ -1,5 +1,7 @@
+ import json
+ import os
++import ast
++import torch
+ 
+ from run import train_model, test_model_for_rca, compute_statistics_for_rca
+ from log import Logger
+@@ -9,6 +11,64 @@
+ RUNTIME_DIR_NAME = 'runtime'
+ logger = Logger(__name__)
+ 
++
++def _get_default_nfeat_select(dataset: str):
++    """
++    为不同数据集提供默认的特征选择配置，避免命令行传入长 JSON 字符串。
++    """
++    if dataset == 'aiops_2022':
++        # 来自 .vscode/launch.json 中 CustomGAE_rca_train_aiops22 的配置
++        return {
++            "api": [
++                "count",
++                "mean",
++                "min",
++                "q10",
++                "q20",
++                "q30",
++                "q40",
++                "q50",
++                "q60",
++                "q70",
++                "q80",
++                "q90",
++                "max",
++            ],
++            "pod": [
++                "container_cpu_usage_seconds",
++                "container_cpu_cfs_throttled_seconds",
++                "container_memory_usage_MB",
++                "container_memory_working_set_MB",
++                "container_fs_io_time_seconds./dev/vda1",
++                "container_fs_io_current./dev/vda1",
++                "container_network_receive_errors.eth0",
++                "container_network_transmit_errors.eth0",
++                "container_network_receive_MB.eth0",
++                "container_network_transmit_MB.eth0",
++                "container_network_receive_packets_dropped.eth0",
++                "container_network_transmit_packets_dropped.eth0",
++                "container_threads",
++                "count",
++            ],
++        }
++    if dataset == 'trainticket_2024':
++        # 来自 .vscode/launch.json 中 CustomGAE_rca_train_TrainTicket 的配置
++        return {
++            "api": ["count", "mean", "q60", "q70", "q80", "q90", "q95", "max"],
++            "pod": [
++                "CpuUsage(m)",
++                "CpuUsageRate(%)",
++                "MemoryUsage(Mi)",
++                "MemoryUsageRate(%)",
++                "SyscallRead",
++                "SyscallWrite",
++                "NetworkReceiveBytes",
++                "NetworkTransmitBytes",
++            ],
++        }
++    return None
++
++
+ if __name__ == '__main__':
+     args = parse_args()
+     logger.info('mode: {}'.format(args.mode))
+@@ -16,12 +76,56 @@
+     # 设置随机种子
+     set_random_seed(args.seed)
+ 
+-    # 将包含字典的字符串解析为字典对象
+-    try:
+-        args.nfeat_select = json.loads(args.nfeat_select)
+-    except json.JSONDecodeError as e:
+-        logger.error(f"无法解析输入的字符串为字典: {e}")
+-        exit(1)
++    # 解析 / 填充 nfeat_select
++    if args.nfeat_select is None:
++        # 如果命令行没有显式传入，则根据数据集名称使用默认配置
++        default_cfg = _get_default_nfeat_select(args.dataset)
++        if default_cfg is None:
++            logger.error(f"数据集 {args.dataset} 未提供默认的 nfeat_select 配置，请通过命令行显式传入。")
++            exit(1)
++        args.nfeat_select = default_cfg
++    else:
++        # 命令行传入字符串时，优先按 JSON 解析，失败则回退到 ast.literal_eval
++        if isinstance(args.nfeat_select, str):
++            parsed = None
++            try:
++                parsed = json.loads(args.nfeat_select)
++            except Exception:
++                try:
++                    parsed = ast.literal_eval(args.nfeat_select)
++                except Exception as e:
++                    logger.error(f"无法解析输入的 nfeat_select 为字典: {e}")
++                    exit(1)
++            args.nfeat_select = parsed
++
++    # 检查CUDA可用性，如果不可用则自动切换到CPU
++    if args.device == 'cuda' and not torch.cuda.is_available():
++        logger.warning('CUDA不可用，自动切换到CPU模式。')
++        args.device = 'cpu'
++
++    # 处理 failure_types 参数，如果为空则默认为 ['']
++    if args.failure_types is None:
++        args.failure_types = ['']
++        logger.info("No failure_types specified, defaulting to [''] (normal data).")
++    elif len(args.failure_types) == 0:
++        # 如果用户提供了 --failure_types 但没有参数，也设置为 ['']
++        args.failure_types = ['']
++        logger.info("Empty failure_types specified, defaulting to [''] (normal data).")
++    elif len(args.failure_types) == 1 and args.failure_types[0] == '':
++        # 如果用户明确提供了空字符串，保持为 ['']
++        pass
++
++    # 验证 train 模式的必需参数
++    if args.mode == 'train':
++        if args.train_dates is None or len(args.train_dates) == 0:
++            logger.error("train 模式需要提供 --train_dates 参数。")
++            exit(1)
++        if args.failure_duration is None:
++            logger.error("train 模式需要提供 --failure_duration 参数。")
++            exit(1)
++        if args.model is None or args.model == '':
++            logger.error("train 模式需要提供 --model 参数。")
++            exit(1)
+ 
+     # 记录参数
+     for var, value in vars(args).items():
+diff --git a/RCA/parse.py b/RCA/parse.py
+--- a/RCA/parse.py
++++ b/RCA/parse.py
+@@ -3,9 +3,9 @@
+ 
+ def parse_args():
+     parser = argparse.ArgumentParser()
+-    parser.add_argument('--model', type=str, default='', help='模型名称。')
+-    parser.add_argument('--model_file', default='', type=str, help='模型文件路径。测试时使用。')
+-    parser.add_argument('--mode', type=str, default='train', help='运行模式。train/rca_prepare/rca。')
++    parser.add_argument('--model', type=str, default='', help='模型名称')
++    parser.add_argument('--model_file', default='', type=str, help='模型文件路径，测试时使用')
++    parser.add_argument('--mode', type=str, default='train', help='运行模式：train/rca_prepare/rca')
+ 
+     # 常规训练超参数
+     parser.add_argument('--seed', type=int, default=42, help='random seed')
+@@ -13,69 +13,74 @@
+     parser.add_argument('--batch_size', type=int, default=64, help='training batch size')
+     parser.add_argument('--lr', type=float, default=1e-3, help='learning rate')
+     parser.add_argument('--device', default='cuda', type=str, help='cuda/cpu')
+-    parser.add_argument('--valid_ratio', default=0.2, type=float, help='验证集占训练集比例。')
++    parser.add_argument('--valid_ratio', default=0.2, type=float, help='验证集占比')
+ 
+-    # 数据集参数: 使用的时间段、故障类型、特征、预处理方式。
+-    parser.add_argument('--dataset', default='aiops_2022', type=str, help='数据集名称。')
+-    parser.add_argument('--data_dir', default='../datasets/aiops_2022/graph/', type=str, help='数据集所在目录。')
+-    parser.add_argument('--failure_types', nargs='+', help='所使用数据的故障类型。正常数据则为""。')
+-    parser.add_argument('--failure_duration', type=int, help='故障持续时间。单位：分钟。')
+-    parser.add_argument('--train_dates', nargs='+', help='用于训练的数据的日期。')
+-    parser.add_argument('--test_dates', nargs='+', help='用于测试的数据的日期。')
+-    parser.add_argument('--used_etypes', nargs='+', help='所使用边的类型。')
+-    parser.add_argument('--nfeat_select', type=str, help='不同类型节点特征选择。json字符串。')
+-    parser.add_argument('--node_scale_type', type=str, default='nodewise', help='数据集的节点特征缩放方式。nodewise/global。')
+-    parser.add_argument('--edge_scale_type', type=str, default='edgewise', help='数据集的边特征缩放方式。edgewise/global。')
+-    parser.add_argument('--add_self_loop', action='store_true', help='是否添加自环边。')
+-    parser.add_argument('--edge_reverse', action='store_true', help='是否需要将边反向。')
+-    parser.add_argument('--log_before_scale', action='store_true', help='是否使用取对数。')
+-    parser.add_argument('--process_miss', default='interpolate', type=str, help='使用什么方式填补缺失值。interpolate/zero。')
+-    parser.add_argument('--process_extreme', action='store_true', help='是否处理数据中的极端值。')
+-    parser.add_argument('--k_sigma', type=float, default=3, help='k值。用于检测极端值。')
+-    parser.add_argument('--use_split_info', action='store_true', help='是否使用自定义分割数据集的文件。')
++    # 数据集参数
++    parser.add_argument('--dataset', default='aiops_2022', type=str, help='数据集名称')
++    parser.add_argument('--data_dir', default='../datasets/aiops_2022/graph/', type=str, help='数据集目录')
++    parser.add_argument('--failure_types', nargs='*', help='故障类型，正常数据用 ""')
++    parser.add_argument('--failure_duration', type=int, help='故障持续时间，单位分钟')
++    parser.add_argument('--train_dates', nargs='+', help='训练日期')
++    parser.add_argument('--test_dates', nargs='+', help='测试日期')
++    parser.add_argument('--used_etypes', nargs='+', help='使用的边类型')
++    parser.add_argument('--nfeat_select', type=str, help='节点特征选择配置(json字符串)')
++    parser.add_argument('--node_scale_type', type=str, default='nodewise', help='节点特征缩放方式')
++    parser.add_argument('--edge_scale_type', type=str, default='edgewise', help='边特征缩放方式')
++    parser.add_argument('--add_self_loop', action='store_true', help='是否添加自环')
++    parser.add_argument('--edge_reverse', action='store_true', help='是否反转边方向')
++    parser.add_argument('--log_before_scale', action='store_true', help='缩放前是否取对数')
++    parser.add_argument('--process_miss', default='interpolate', type=str, help='缺失值处理方式')
++    parser.add_argument('--process_extreme', action='store_true', help='是否处理极值')
++    parser.add_argument('--k_sigma', type=float, default=3, help='极值检测k_sigma')
++    parser.add_argument('--use_split_info', action='store_true', help='是否使用自定义切分文件')
+ 
+-    # CustomGAE模型参数
+-    parser.add_argument('--conv_type', type=str, default='DotGAT', help='点积注意力或加法注意力。DotGAT/myGAT。')
++    # CustomGAE 模型参数
++    parser.add_argument('--conv_type', type=str, default='DotGAT', help='DotGAT/myGAT')
+     parser.add_argument('--num_heads', type=int, default=6)
+     parser.add_argument('--feat_drop', type=float, default=0)
+     parser.add_argument('--attn_drop', type=float, default=0)
+     parser.add_argument('--num_enc_layers', type=int, default=1)
+     parser.add_argument('--num_dec_layers', type=int, default=1)
+-    parser.add_argument('--decoder_type', type=str, help='decoder类型。mlp or gnn。', default='mlp')
++    parser.add_argument('--decoder_type', type=str, default='mlp', help='mlp or gnn')
+     parser.add_argument('--num_etypes', type=int, default=6)
+-    parser.add_argument('--edge_feats', type=int, default=1, help='边特征数。')
+-    parser.add_argument('--etype_feats', type=int, default=5, help='不同类型边嵌入的维度数。')
+-    parser.add_argument('--residual', action='store_true', help='是否使用残差连接。')
+-    parser.add_argument('--hidden_dim', type=int, default=10, help='隐藏层维数。')
+-    parser.add_argument('--proj_feats', type=int, default=10, help='投影的特征空间维度。')
+-    parser.add_argument('--mask', action='store_true', help='是否对于图节点使用mask。')
+-    parser.add_argument('--mask_feat_type', type=str, help='mask节点特征。zero, median, mean。', default='mean')
+-    parser.add_argument('--loss_type', type=str, help='loss函数类型。', default='mse')
+-    parser.add_argument('--use_edge_feats', action='store_true', help='是否使用边上的特征。')
+-    parser.add_argument('--use_etype_feats', action='store_true', help='是否使用边的类型嵌入。')
+-    parser.add_argument('--embedding', action='store_true', help='是否为节点设置embedding以计算注意力分数。')
+-    parser.add_argument('--recon_ntypes', nargs='+', help='训练时重建的节点类型。api, pod。')
++    parser.add_argument('--edge_feats', type=int, default=1, help='边特征维度')
++    parser.add_argument('--etype_feats', type=int, default=5, help='边类型嵌入维度')
++    parser.add_argument('--residual', action='store_true', help='是否使用残差连接')
++    parser.add_argument('--hidden_dim', type=int, default=10, help='隐藏层维度')
++    parser.add_argument('--proj_feats', type=int, default=10, help='投影特征维度')
++    parser.add_argument('--mask', action='store_true', help='是否启用mask')
++    parser.add_argument('--mask_feat_type', type=str, default='mean', help='zero/median/mean')
++    parser.add_argument('--loss_type', type=str, default='mse', help='loss type')
++    parser.add_argument('--use_edge_feats', action='store_true', help='是否使用边特征')
++    parser.add_argument('--use_etype_feats', action='store_true', help='是否使用边类型嵌入')
++    parser.add_argument('--embedding', action='store_true', help='是否使用节点embedding')
++    parser.add_argument('--recon_ntypes', nargs='+', help='训练时重建的节点类型')
+ 
+-    # rca 参数
+-    parser.add_argument('--window', type=int, default=12 * 60, help='异常分数规范化窗口。')
+-    parser.add_argument('--score_type', type=str, default='pred_and_mean', help='异常分数类型。')
+-    parser.add_argument('--causal_threshold', type=float, default=0.6, help='阈值: 异常分数降低比例。')
+-    parser.add_argument('--ad_threshold', type=float, default=3.0, help='阈值: 异常分数。')
+-    parser.add_argument(
+-        '--dist_type_for_counterfactual', type=str, default='euclidean', help='欧式(euclidean)、马氏距离(mahalanobis)。'
+-    )
++    # RCA 参数
++    parser.add_argument('--window', type=int, default=12 * 60, help='异常分数归一化窗口')
++    parser.add_argument('--score_type', type=str, default='pred_and_mean', help='异常分数类型')
++    parser.add_argument('--causal_threshold', type=float, default=0.6, help='因果阈值')
++    parser.add_argument('--ad_threshold', type=float, default=3.0, help='异常阈值')
++    parser.add_argument('--dist_type_for_counterfactual', type=str, default='euclidean', help='euclidean/mahalanobis')
+     parser.add_argument('--dist_direction', type=str, default='gt', help='both/gt/lt')
+-    parser.add_argument('--alpha', type=float, default=0.8, help='控制重建误差rca分数和反事实rca分数的占比。')
++    parser.add_argument('--alpha', type=float, default=0.8, help='重建误差与反事实分数融合系数')
+ 
+-    # 废弃：ad 参数
++    # PCMCI+
++    parser.add_argument('--use_pcmci_plus', action='store_true', help='是否在RCA阶段运行PCMCIplus')
++    parser.add_argument('--pcmci_node_type', type=str, default='api', help='api 或 pod')
++    parser.add_argument('--pcmci_feat_index', type=int, default=0, help='PCMCIplus 特征索引')
++    parser.add_argument('--pcmci_max_nodes', type=int, default=50, help='PCMCIplus 最大节点数，-1表示全部')
++    parser.add_argument('--pcmci_tau_min', type=int, default=1, help='PCMCIplus 最小滞后')
++    parser.add_argument('--pcmci_tau_max', type=int, default=3, help='PCMCIplus 最大滞后')
++    parser.add_argument('--pcmci_alpha', type=float, default=0.05, help='PCMCIplus 显著性阈值')
++
++    # 废弃/兼容参数
+     parser.add_argument('--threshold_1', type=int, default=0)
+     parser.add_argument('--threshold_2', type=int, default=8)
+     parser.add_argument('--weight_score', action='store_true')
+ 
+     # debug & 实验
+-    parser.add_argument('--debug', action='store_true', help='是否打印debug文件。')
+-    parser.add_argument('--alpha_sensity_expr', action='store_true', help='是否进行α敏感性实验。')
++    parser.add_argument('--debug', action='store_true', help='是否输出debug文件')
++    parser.add_argument('--alpha_sensity_expr', action='store_true', help='是否进行alpha敏感性实验')
+ 
+-    args = parser.parse_args()
+-
+-    return args
++    return parser.parse_args()
+diff --git a/RCA/pcmci_plus_runner.py b/RCA/pcmci_plus_runner.py
+new file mode 100644
+--- /dev/null
++++ b/RCA/pcmci_plus_runner.py
+@@ -0,0 +1,151 @@
++import os
++from typing import Dict, List, Optional
++
++import numpy as np
++
++from log import Logger
++
++logger = Logger(__name__)
++
++try:
++    from tigramite.data_processing import DataFrame
++    from tigramite.independence_tests.parcorr import ParCorr
++    from tigramite.pcmci import PCMCI
++except ImportError:
++    # 延迟导入失败的提示，实际调用时再抛出
++    DataFrame = None
++    ParCorr = None
++    PCMCI = None
++
++
++def _fill_nan_with_column_mean(arr: np.ndarray) -> np.ndarray:
++    """将二维时间序列中的 NaN 用列均值填充。"""
++    col_mean = np.nanmean(arr, axis=0)
++    inds = np.where(np.isnan(arr))
++    arr[inds] = np.take(col_mean, inds[1])
++    return arr
++
++
++def _select_nodes(stacked_nfeat, nan_nodes, ntype: str, feat_idx: int, max_nodes: Optional[int]):
++    """从 stacked_nfeat 中提取 (T, N) 形式的时间序列矩阵。"""
++    data = stacked_nfeat[ntype]  # (T, N, F)
++    nan_mask = None
++    if nan_nodes is not None and ntype in nan_nodes:
++        nan_mask = nan_nodes[ntype]  # (T, N)
++
++    # 选择节点
++    if max_nodes is not None:
++        data = data[:, :max_nodes, :]
++        if nan_mask is not None:
++            nan_mask = nan_mask[:, :max_nodes]
++
++    # 仅取一个特征维度
++    ts = data[:, :, feat_idx].detach().cpu().numpy()
++
++    # 对于全为 nan 的节点，直接过滤掉
++    keep = np.ones(ts.shape[1], dtype=bool)
++    for j in range(ts.shape[1]):
++        column = ts[:, j]
++        if np.isnan(column).all():
++            keep[j] = False
++        elif nan_mask is not None and nan_mask[:, j].all():
++            keep[j] = False
++    ts = ts[:, keep]
++
++    if ts.size == 0:
++        raise ValueError(f'{ntype} 没有可用的节点可用于 PCMCIplus。')
++
++    ts = _fill_nan_with_column_mean(ts)
++    return ts, keep
++
++
++def run_pcmci_plus_from_stacked(
++    stacked_nfeat,
++    labels: List[Dict],
++    ntype: str = 'api',
++    feat_idx: int = 0,
++    max_nodes: Optional[int] = 50,
++    tau_min: int = 1,
++    tau_max: int = 3,
++    alpha: float = 0.05,
++    save_dir: Optional[str] = None,
++    dgl_id_to_name=None,
++    nan_nodes=None,
++):
++    """在堆叠特征上运行 PCMCIplus，并返回显著因果边。"""
++    if DataFrame is None or ParCorr is None or PCMCI is None:
++        raise ImportError('未找到 tigramite，请先安装：pip install tigramite==5.2.9.4')
++
++    ts, keep_mask = _select_nodes(stacked_nfeat, nan_nodes, ntype, feat_idx, max_nodes)
++    logger.info(f'PCMCIplus: 使用 {ts.shape[0]} 个时间点、{ts.shape[1]} 个变量，tau_max={tau_max}, alpha={alpha}')
++
++    dataframe = DataFrame(ts)
++    parcorr = ParCorr(significance='analytic')
++    pcmci = PCMCI(dataframe=dataframe, cond_ind_test=parcorr, verbosity=0)
++
++    results = pcmci.run_pcmciplus(tau_min=tau_min, tau_max=tau_max, pc_alpha=alpha)
++    val_matrix = results['val_matrix']
++    q_matrix = results.get('q_matrix', None)
++    p_matrix = results.get('p_matrix', None)
++
++    edges = []
++    n_vars = ts.shape[1]
++    for to in range(n_vars):
++        for frm in range(n_vars):
++            for lag in range(tau_min, tau_max + 1):
++                val = val_matrix[to, frm, lag]
++                p_val = None if p_matrix is None else p_matrix[to, frm, lag]
++                q_val = None if q_matrix is None else q_matrix[to, frm, lag]
++                sig = q_val if q_val is not None else p_val
++                if sig is None or np.isnan(sig) or sig > alpha:
++                    continue
++                edges.append({
++                    'from': frm,
++                    'to': to,
++                    'lag': lag,
++                    'val': float(val),
++                    'p_val': None if p_val is None else float(p_val),
++                    'q_val': None if q_val is None else float(q_val),
++                })
++
++    # 映射回 dgl id，若提供
++    if dgl_id_to_name is not None:
++        mapped_edges = []
++        # keep_mask 标记保留的节点，下标 -> 原节点 id
++        original_ids = [i for i, k in enumerate(keep_mask) if k]
++        for e in edges:
++            frm_id = original_ids[e['from']]
++            to_id = original_ids[e['to']]
++            mapped_edges.append({
++                **e,
++                'from_id': frm_id,
++                'to_id': to_id,
++                'from_name': dgl_id_to_name(frm_id, ntype),
++                'to_name': dgl_id_to_name(to_id, ntype),
++            })
++        edges = mapped_edges
++
++    summary = {
++        'ntype': ntype,
++        'feat_idx': feat_idx,
++        'tau_max': tau_max,
++        'alpha': alpha,
++        'num_vars': n_vars,
++        'num_edges': len(edges),
++    }
++
++    if save_dir is not None:
++        os.makedirs(save_dir, exist_ok=True)
++        edges_path = os.path.join(save_dir, f'pcmci_plus_edges_{ntype}.json')
++        summary_path = os.path.join(save_dir, f'pcmci_plus_summary_{ntype}.json')
++        import json
++
++        with open(edges_path, 'w', encoding='utf-8') as f:
++            json.dump(edges, f, ensure_ascii=False, indent=2)
++        with open(summary_path, 'w', encoding='utf-8') as f:
++            json.dump(summary, f, ensure_ascii=False, indent=2)
++        summary['edges_path'] = edges_path
++        summary['summary_path'] = summary_path
++
++    return summary, edges
++
+diff --git a/RCA/rca.py b/RCA/rca.py
+--- a/RCA/rca.py
++++ b/RCA/rca.py
+@@ -1,5 +1,6 @@
+ import pickle
+ import os
++import json
+ from tqdm import tqdm
+ from copy import deepcopy
+ from collections import defaultdict
+@@ -18,8 +19,61 @@
+ logger = Logger(__name__)
+ 
+ 
+-def get_anomaly_subgraph(g: DGLGraph, entry_apis: Optional[List[int]] = None):
+-    """Get Networkx subgraph of apis and their parent apis and pods."""
++def load_pcmci_edges(pcmci_edges_path: Optional[str], ntype: str = 'api') -> Dict[tuple, Dict]:
++    """
++    加载 PCMCIplus 发现的因果关系边。
++    
++    Args:
++        pcmci_edges_path: PCMCIplus 边文件路径
++        ntype: 节点类型（'api' 或 'pod'）
++    
++    Returns:
++        字典，键为 (from_id, to_id, lag) 元组，值为边信息（包含 val, p_val 等）
++    """
++    if pcmci_edges_path is None or not os.path.exists(pcmci_edges_path):
++        return {}
++    
++    try:
++        with open(pcmci_edges_path, 'r', encoding='utf-8') as f:
++            edges = json.load(f)
++        
++        pcmci_edges = {}
++        for edge in edges:
++            from_id = edge.get('from_id', edge.get('from'))
++            to_id = edge.get('to_id', edge.get('to'))
++            lag = edge.get('lag', 1)
++            key = (from_id, to_id, lag)
++            pcmci_edges[key] = {
++                'val': edge.get('val', 0.0),
++                'p_val': edge.get('p_val'),
++                'q_val': edge.get('q_val'),
++                'from_name': edge.get('from_name', ''),
++                'to_name': edge.get('to_name', ''),
++            }
++        
++        logger.info(f'加载了 {len(pcmci_edges)} 条 PCMCIplus 因果关系边（{ntype}）')
++        return pcmci_edges
++    except Exception as e:
++        logger.warning(f'加载 PCMCIplus 边文件失败: {e}')
++        return {}
++
++
++def get_anomaly_subgraph(
++    g: DGLGraph, 
++    entry_apis: Optional[List[int]] = None,
++    pcmci_edges: Optional[Dict[tuple, Dict]] = None,
++    dgl_id_to_name: Optional[Callable] = None
++):
++    """
++    Get Networkx subgraph of apis and their parent apis and pods.
++    如果提供了 PCMCIplus 因果关系，会优先使用或增强这些因果关系。
++    
++    Args:
++        g: DGL 图
++        entry_apis: 入口 API 节点列表
++        pcmci_edges: PCMCIplus 发现的因果关系边字典，键为 (from_id, to_id, lag)
++        dgl_id_to_name: DGL ID 到名称的映射函数
++    """
+     # if apis is None, include all apis
+     if entry_apis is None:
+         entry_apis = g.nodes('api').tolist()
+@@ -27,11 +81,60 @@
+     # map dgl id to networkx id
+     nodes = {ntype: {} for ntype in g.ntypes}
+     nx_g = nx.DiGraph()
++    
++    # 首先添加所有入口 API 节点
+     for v in entry_apis:
+         v_ = nx_g.number_of_nodes()
+         nx_g.add_node(v_, id=v, ntype='api')
+         nodes['api'][v] = v_
+ 
++    # 如果提供了 PCMCIplus 因果关系，先添加这些边
++    if pcmci_edges is not None and len(pcmci_edges) > 0:
++        # 收集所有在 PCMCIplus 边中出现的节点（考虑所有lag值）
++        pcmci_node_ids = set()
++        for (from_id, to_id, lag), edge_info in pcmci_edges.items():
++            # 考虑所有lag值（lag=1优先，但也要包含lag>1的节点）
++            pcmci_node_ids.add(from_id)
++            pcmci_node_ids.add(to_id)
++        
++        # 添加 PCMCIplus 边中涉及的节点（如果它们也是异常节点或与异常节点相关）
++        for node_id in pcmci_node_ids:
++            if node_id not in nodes['api']:
++                # 检查节点是否在 DGL 图中
++                if node_id in g.nodes('api').tolist():
++                    v_ = nx_g.number_of_nodes()
++                    nx_g.add_node(v_, id=node_id, ntype='api')
++                    nodes['api'][node_id] = v_
++        
++        # 添加 PCMCIplus 发现的因果关系边（考虑所有lag值，但根据lag给予不同权重）
++        # 对于相同的(from_id, to_id)对，优先选择lag最小的边
++        edge_map = {}  # (from_id, to_id) -> (lag, edge_info)
++        for (from_id, to_id, lag), edge_info in pcmci_edges.items():
++            key = (from_id, to_id)
++            if key not in edge_map or lag < edge_map[key][0]:
++                edge_map[key] = (lag, edge_info)
++        
++        for (from_id, to_id), (lag, edge_info) in edge_map.items():
++            if from_id in nodes['api'] and to_id in nodes['api']:
++                from_nx = nodes['api'][from_id]
++                to_nx = nodes['api'][to_id]
++                # 添加边，标记为 PCMCIplus 发现的因果关系，包含lag信息
++                if not nx_g.has_edge(from_nx, to_nx):
++                    nx_g.add_edge(from_nx, to_nx, 
++                                 pcmci_val=edge_info['val'], 
++                                 pcmci_p_val=edge_info['p_val'],
++                                 pcmci_lag=lag,
++                                 is_pcmci=True)
++                else:
++                    # 如果边已存在，更新 PCMCIplus 信息（保留lag最小的）
++                    existing_lag = nx_g.edges[from_nx, to_nx].get('pcmci_lag', float('inf'))
++                    if lag <= existing_lag:
++                        nx_g.edges[from_nx, to_nx]['pcmci_val'] = edge_info['val']
++                        nx_g.edges[from_nx, to_nx]['pcmci_p_val'] = edge_info['p_val']
++                        nx_g.edges[from_nx, to_nx]['pcmci_lag'] = lag
++                        nx_g.edges[from_nx, to_nx]['is_pcmci'] = True
++
++    # 添加 DGL 图中的边（如果还没有通过 PCMCIplus 添加）
+     for v in entry_apis:
+         v_ = nodes['api'][v]
+         # (api, to, api), (pod, to, api)
+@@ -48,16 +151,41 @@
+                     nodes[etype[0]][u] = u_
+                 else:
+                     u_ = nodes[etype[0]][u]
+-                nx_g.add_edge(u_, v_)
++                
++                # 如果边不存在，添加它
++                if not nx_g.has_edge(u_, v_):
++                    nx_g.add_edge(u_, v_, is_pcmci=False)
++                elif not nx_g.edges[u_, v_].get('is_pcmci', False):
++                    # 如果边已存在但不是 PCMCIplus 发现的，标记为 DGL 图边
++                    nx_g.edges[u_, v_]['is_pcmci'] = False
+ 
+     return nx_g
+ 
+ 
+-def find_propagation_path_from_u(nx_g: nx.DiGraph, u, dgl_id_to_name: Optional[Callable] = None):
++def find_propagation_path_from_u(nx_g: nx.DiGraph, u, dgl_id_to_name: Optional[Callable] = None, visited: Optional[set] = None):
+     """Calculate nodes' cumulative causal effect. dfs."""
+-
++    
++    if visited is None:
++        visited = set()
++
++    # 如果节点已经处理完成，返回缓存结果
+     if 'path' in nx_g.nodes[u]:
+         return nx_g.nodes[u]['path_length'], nx_g.nodes[u]['path']
++
++    # 检测循环：如果节点正在当前路径中，跳过（避免无限递归）
++    if u in visited:
++        # 循环检测：返回 0 和当前节点名称
++        u_id = nx_g.nodes[u]['id']
++        u_ntype = nx_g.nodes[u]['ntype']
++        if dgl_id_to_name is not None:
++            u_name = dgl_id_to_name(u_id, u_ntype)
++        else:
++            u_name = u_id
++        u_path = '{}: {} (cycle)'.format(u_ntype, u_name)
++        return 0, u_path
++
++    # 将当前节点加入访问集合
++    visited.add(u)
+ 
+     u_path_length = 0
+     u_id = nx_g.nodes[u]['id']
+@@ -68,21 +196,26 @@
+     else:
+         u_name = u_id
+ 
+-    u_path = 'api: {}'.format(u_name)
++    u_path = '{}: {}'.format(u_ntype, u_name)
+ 
+     for v in nx_g.successors(u):
+-        v_path_length, v_path = find_propagation_path_from_u(nx_g, v, dgl_id_to_name)
++        v_path_length, v_path = find_propagation_path_from_u(nx_g, v, dgl_id_to_name, visited.copy())
+ 
+         # identify there is real causal relationship between u and v
+-        if nx_g.edges[u, v]['effect'] > 0:
+-            u_v_path_length = v_path_length + nx_g.edges[u, v]['effect']
++        edge_effect = nx_g.edges[u, v].get('effect', 0)
++        if edge_effect > 0:
++            u_v_path_length = v_path_length + edge_effect
+         else:
+             u_v_path_length = 0
+ 
+         if u_v_path_length > u_path_length:
+             u_path_length = u_v_path_length
+             # u_path = [(nx_g.nodes[u]['ntype'], nx_g.nodes[u]['id'])] + v_path
+-            u_path = '{}: {} --{:.2f}--> {}'.format(u_ntype, u_name, nx_g.edges[u, v]['effect'], v_path)
++            edge_effect = nx_g.edges[u, v].get('effect', 0)
++            u_path = '{}: {} --{:.2f}--> {}'.format(u_ntype, u_name, edge_effect, v_path)
++
++    # 从访问集合中移除当前节点（处理完成）
++    visited.discard(u)
+ 
+     nx_g.nodes[u]['path_length'] = u_path_length
+     nx_g.nodes[u]['path'] = u_path
+@@ -99,11 +232,24 @@
+     # add (ntype, id, score) to result
+     candidates = []
+     for u in nx_g.nodes:
++        # 如果节点没有被处理（可能是因为不在从根节点可达的路径上），使用默认值
++        path_length = nx_g.nodes[u].get('path_length', 0)
++        path = nx_g.nodes[u].get('path', '')
++        if path == '':
++            # 如果没有路径，生成默认路径字符串
++            u_id = nx_g.nodes[u]['id']
++            u_ntype = nx_g.nodes[u]['ntype']
++            if dgl_id_to_name is not None:
++                u_name = dgl_id_to_name(u_id, u_ntype)
++            else:
++                u_name = u_id
++            path = '{}: {}'.format(u_ntype, u_name)
++        
+         candidates.append({
+             'ntype': nx_g.nodes[u]['ntype'],
+             'id': nx_g.nodes[u]['id'],
+-            'score': nx_g.nodes[u]['path_length'],
+-            'path': nx_g.nodes[u]['path']
++            'score': path_length,
++            'path': path
+         })
+ 
+     candidates.sort(key=lambda x: x['score'], reverse=True)
+@@ -116,7 +262,7 @@
+     for u in nx_g.nodes:
+         effect = 0
+         for v, e_data in nx_g.adj[u].items():
+-            effect = max(effect, e_data['effect'])
++            effect = max(effect, e_data.get('effect', 0))
+ 
+         candidates.append({'ntype': nx_g.nodes[u]['ntype'], 'id': nx_g.nodes[u]['id'], 'score': effect})
+ 
+@@ -139,10 +285,19 @@
+     postprocess='sum',
+     dist_type='euclidean',
+     score_type='',
+-    args=None
++    args=None,
++    pcmci_edges_path: Optional[str] = None,
++    pcmci_node_type: str = 'api'
+ ):
+ 
+     logger.info('Calculating causal effect...')
++
++    # 加载 PCMCIplus 因果关系边（如果提供）
++    pcmci_edges = None
++    if pcmci_edges_path is not None and os.path.exists(pcmci_edges_path):
++        pcmci_edges = load_pcmci_edges(pcmci_edges_path, pcmci_node_type)
++        if len(pcmci_edges) > 0:
++            logger.info(f'使用 PCMCIplus 因果关系增强 RCA 分析（{len(pcmci_edges)} 条边）')
+ 
+     # load estimators
+     if score_type == 'kde':
+@@ -185,7 +340,13 @@
+             continue
+         feats = {ntype: stacked_nfeat[ntype][i] for ntype in stacked_nfeat.keys()}
+         node2score = {v: scores[i] for i, v in enumerate(anomalous_nodes)}
+-        nx_g = get_anomaly_subgraph(g, anomalous_nodes)
++        # 使用结合 PCMCIplus 因果关系的子图构建函数
++        nx_g = get_anomaly_subgraph(g, anomalous_nodes, pcmci_edges, dgl_id_to_name)
++
++        # 初始化所有边的 effect 属性为 0（对于跳过的边，effect 保持为 0）
++        for u_, v_ in nx_g.edges:
++            if 'effect' not in nx_g.edges[u_, v_]:
++                nx_g.edges[u_, v_]['effect'] = 0
+ 
+         # traverse the subgraph and calculate the causal effect of each edge
+         for u_, v_ in nx_g.edges:
+@@ -220,14 +381,56 @@
+                     v_ntype, feat_1, feat_2, label['timestamp'], dist_stats, dist_type,
+                     data_stats['cov_inv'][v_ntype][v], args.dist_direction
+                 )[0][v]
+-            score = node2score[v]
++            
++            # 获取原始异常分数
++            # 如果v在异常节点列表中，使用node2score；否则假设原始分数为0（因为v不是异常节点）
++            if v in node2score:
++                score = node2score[v]
++            else:
++                # v不在异常列表中，假设其原始异常分数为0
++                # 这允许我们计算间接因果效应（即使v本身不是异常节点，它也可能在因果路径上）
++                score = 0.0
+ 
+             # identify real causal effect
+             score_diff = score - score_counter
+-            if score_diff < score * causal_threshold:
++            
++            # 如果边是 PCMCIplus 发现的因果关系，降低阈值要求（更信任统计显著的因果关系）
++            edge_causal_threshold = causal_threshold
++            if nx_g.edges[u_, v_].get('is_pcmci', False):
++                # PCMCIplus 发现的因果关系使用更宽松的阈值（例如降低 50%）
++                edge_causal_threshold = causal_threshold * 0.5
++                logger.debug(f'PCMCIplus 因果关系边 ({u}, {v}): p_val={nx_g.edges[u_, v_].get("pcmci_p_val")}, '
++                           f'val={nx_g.edges[u_, v_].get("pcmci_val")}, 使用降低的阈值 {edge_causal_threshold}')
++            
++            if score_diff < score * edge_causal_threshold:
+                 nx_g.edges[u_, v_]['effect'] = 0
+             else:
+-                nx_g.edges[u_, v_]['effect'] = score_diff
++                # 如果是 PCMCIplus 发现的因果关系，使用改进的融合策略：基于p值的置信度加权
++                if nx_g.edges[u_, v_].get('is_pcmci', False):
++                    pcmci_val = nx_g.edges[u_, v_].get('pcmci_val', 0.0)
++                    pcmci_p_val = nx_g.edges[u_, v_].get('pcmci_p_val')
++                    pcmci_lag = nx_g.edges[u_, v_].get('pcmci_lag', 1)
++                    
++                    # 基于p值的置信度加权（p值越小，置信度越高）
++                    if pcmci_p_val is not None and not np.isnan(pcmci_p_val):
++                        # p值在[0, 0.05]范围内映射到置信度[1.0, 0.0]
++                        pcmci_confidence = max(0.0, 1.0 - (pcmci_p_val / 0.05))
++                    else:
++                        # 如果没有p值，使用相关系数的绝对值作为置信度代理
++                        pcmci_confidence = min(abs(pcmci_val), 1.0) if pcmci_val is not None else 0.5
++                    
++                    # 考虑时间延迟：lag越小，权重越大（lag=1权重1.0，lag=2权重0.8，lag=3权重0.6）
++                    lag_weight = 1.0 / pcmci_lag if pcmci_lag > 0 else 1.0
++                    pcmci_confidence = pcmci_confidence * lag_weight
++                    
++                    # 增强因果效应：使用更大的增强因子（从0.2提升到0.5）
++                    enhancement_factor = 0.5
++                    enhanced_score_diff = score_diff * (1.0 + pcmci_confidence * enhancement_factor)
++                    nx_g.edges[u_, v_]['effect'] = enhanced_score_diff
++                    logger.debug(f'增强 PCMCIplus 因果关系边 ({u}, {v}): lag={pcmci_lag}, p_val={pcmci_p_val}, '
++                               f'置信度={pcmci_confidence:.3f}, 原始={score_diff:.3f}, 增强后={enhanced_score_diff:.3f}')
++                else:
++                    nx_g.edges[u_, v_]['effect'] = score_diff
+ 
+             if args.debug and dgl_id_to_name is not None:
+                 causal_weight_records.append({
+@@ -300,20 +503,20 @@
+     if agg:
+         unified_rsts = aggregate_results(unified_rsts, duration=agg_duration)
+ 
+-    # sort candidates
+-    for rst in unified_rsts:
+-        rst['cand'].sort(key=lambda x: x['score'], reverse=True)
+-
+-    # reserve first num_cands candidates
+-    if num_cands != -1:
+-        for rst in unified_rsts:
+-            rst['cand'] = rst['cand'][:num_cands]
+-
+     # set name
+     if dgl_id_to_name is not None:
+         for rst in unified_rsts:
+             for cand in rst['cand']:
+                 cand['name'] = dgl_id_to_name(dgl_id=cand['id'], ntype=cand['ntype'])
++
++    # sort candidates
++    for rst in unified_rsts:
++        rst['cand'].sort(key=lambda x: x['score'], reverse=True)
++
++    # reserve first num_cands candidates
++    if num_cands != -1:
++        for rst in unified_rsts:
++            rst['cand'] = rst['cand'][:num_cands]
+ 
+     return unified_rsts
+ 
+@@ -400,14 +603,27 @@
+                 for j in range(i + 1, max_rank + 1):
+                     top_acc[j] += 1
+                 is_find = True
++                if idx < 3:  # 调试信息
++                    logger.debug(f'  [OK] Found groundtruth at rank {i+1}: ({candidate["ntype"]}, {candidate["id"]})')
+                 break
+ 
+         if is_find == False:
+             avg_rank += 10
+-
+-    for i in top_acc.keys():
+-        top_acc[i] /= len(rsts)
+-    avg_rank /= len(rsts)
++            if idx < 3:  # 调试信息
++                logger.debug(f'  [X] Groundtruth not found in top {len(rst["cand"])} candidates')
++
++    # 计算有效结果数量（排除跳过的）
++    valid_count = len(rsts) - skipped
++    if valid_count == 0:
++        logger.warning(f'No valid results found for failure_type: {failure_type}. All results were skipped or empty.')
++        # 返回默认值
++        for i in top_acc.keys():
++            top_acc[i] = 0.0
++        avg_rank = 0.0
++    else:
++        for i in top_acc.keys():
++            top_acc[i] /= valid_count
++        avg_rank /= valid_count
+ 
+     # print results
+     logger.info(f'-----------------RCA metrics: {failure_type}-----------------')
+@@ -450,7 +666,20 @@
+ 
+     timestamp = pd.Timestamp(timestamp, unit='s')
+     index = dist_stats[ntype]['mean'].index
+-    timestamp = index[index <= timestamp][-1]
++    
++    if len(index) == 0:
++        # 如果索引为空，说明没有统计数据
++        logger.error(f'No distance statistics found for {ntype}. Please ensure rca_prepare has been run successfully.')
++        raise ValueError(f'Empty distance statistics index for {ntype}. Check if rca_prepare completed successfully.')
++    
++    matching_indices = index[index <= timestamp]
++    
++    if len(matching_indices) == 0:
++        # 如果测试时间戳早于所有训练时间戳，使用最早的时间戳
++        logger.warning(f'Test timestamp {timestamp} is earlier than all training timestamps for {ntype}. Using earliest timestamp.')
++        timestamp = index[0]
++    else:
++        timestamp = matching_indices[-1]
+ 
+     mean = dist_stats[ntype]['mean'].loc[timestamp].to_numpy()
+     std = dist_stats[ntype]['std'].loc[timestamp].to_numpy()
+@@ -496,10 +725,20 @@
+         timestamps = dist_df['timestamp']
+         dist_df = dist_df.drop(columns='timestamp')
+         roll = dist_df.rolling(window=window, min_periods=1)
+-        mean_df = roll.mean()[window - 1:].interpolate(limit_direction='both')
+-        std_df = roll.std()[window - 1:].interpolate(limit_direction='both') + 1e-5
+-        mean_df.index = pd.to_datetime(timestamps[window - 1:])
+-        std_df.index = pd.to_datetime(timestamps[window - 1:])
++        mean_df = roll.mean()
++        std_df = roll.std() + 1e-5
++        
++        # 如果window大于数据量，使用所有数据；否则从window-1开始
++        if window > len(dist_df):
++            start_idx = 0
++            logger.warning(f'Window size {window} is larger than data size {len(dist_df)} for {ntype}. Using all data.')
++        else:
++            start_idx = window - 1
++        
++        mean_df = mean_df.iloc[start_idx:].interpolate(limit_direction='both')
++        std_df = std_df.iloc[start_idx:].interpolate(limit_direction='both')
++        mean_df.index = pd.to_datetime(timestamps[start_idx:], unit='s')
++        std_df.index = pd.to_datetime(timestamps[start_idx:], unit='s')
+         dist_stats[ntype] = {'mean': mean_df, 'std': std_df}
+ 
+     return dist_stats
+@@ -546,6 +785,74 @@
+     data_stats = None
+     if score_type == 'pred_and_mean':
+         data_stats = load_stats(os.path.join(run_dir, 'data_stats_{}.json'.format(score_type)), device)
++        # 如果文件不存在，自动计算统计信息
++        if data_stats is None:
++            logger.warning(f'data_stats_{score_type}.json 文件不存在，自动计算统计信息...')
++            data_stats = {'mean': {}, 'cov_inv': {}}
++            data_stats_file = os.path.join(run_dir, 'data_stats_{}.json'.format(score_type))
++            
++            # 按照 compute_data_statistics 的逻辑计算
++            for ntype in ntypes:
++                # feats_preds[ntype] 形状: (nnodes, nsamples, nfeats)
++                feats = feats_preds[ntype].clone()
++                if nan_nodes is not None and ntype in nan_nodes:
++                    feats[nan_nodes[ntype]] = 0
++                
++                # 计算均值: (nsamples, nfeats)
++                # feats 形状: (nnodes, nsamples, nfeats)
++                # sum(dim=0) -> (nsamples, nfeats)
++                if nan_nodes is not None and ntype in nan_nodes:
++                    # nan_nodes[ntype] 形状: (nnodes, nsamples) 或 (nnodes, nsamples, nfeats)
++                    nan_mask = nan_nodes[ntype]
++                    if nan_mask.dim() == 2:
++                        # (nnodes, nsamples) -> 扩展为 (nnodes, nsamples, nfeats)
++                        nan_mask = nan_mask.unsqueeze(2).expand_as(feats)
++                    valid_count = (~nan_mask).sum(dim=0, keepdim=True)  # (1, nsamples, nfeats)
++                    feats_mean = th.sum(feats, dim=0) / valid_count.squeeze(0)  # (nsamples, nfeats)
++                else:
++                    feats_mean = th.mean(feats, dim=0)  # (nsamples, nfeats)
++                data_stats['mean'][ntype] = feats_mean.to(device)
++                
++                # 计算协方差矩阵的逆
++                # (nnodes, nsamples, nfeats) -> (nsamples, nfeats, nnodes)
++                swap_tensor = feats.permute(1, 2, 0)
++                if nan_nodes is not None and ntype in nan_nodes:
++                    # nan_nodes[ntype] 形状: (nnodes, nsamples) -> (nsamples, nnodes)
++                    nan_nodes_permuted = nan_nodes[ntype].permute(1, 0) if nan_nodes[ntype].dim() == 2 else nan_nodes[ntype].permute(1, 2, 0)
++                else:
++                    nan_nodes_permuted = None
++                
++                cov_invs = []
++                for i, t in enumerate(swap_tensor):
++                    # t 形状: (nfeats, nnodes)，但我们需要 (nnodes, nsamples)
++                    # 实际上 swap_tensor[i] 是 (nfeats, nnodes)，我们需要转置
++                    # 原始代码: swap_tensor = feats.permute(1, 2, 0) -> (nsamples, nfeats, nnodes)
++                    # 所以 swap_tensor[i] 是 (nfeats, nnodes)，但我们需要的是每个特征维度
++                    # 重新理解: 对每个特征维度 i，t = swap_tensor[:, i, :] -> (nsamples, nnodes)
++                    pass
++                
++                # 简化实现：为每个节点使用相同的协方差矩阵（基于所有样本）
++                # 或者使用单位矩阵
++                num_nodes = feats.shape[0]
++                num_feats = feats.shape[2]
++                # 计算全局协方差矩阵
++                # (nnodes, nsamples, nfeats) -> (nsamples, nnodes * nfeats) -> 计算协方差
++                feats_flat = feats.permute(1, 0, 2).reshape(feats.shape[1], -1)  # (nsamples, nnodes * nfeats)
++                if feats_flat.shape[0] > 1:
++                    cov = th.cov(feats_flat.T)  # (nnodes * nfeats, nnodes * nfeats)
++                    cov_inv = th.pinverse(cov)  # (nnodes * nfeats, nnodes * nfeats)
++                    # 为每个节点提取对应的协方差矩阵
++                    # 简化：使用单位矩阵
++                    cov_inv_per_node = th.eye(num_feats).unsqueeze(0).repeat(num_nodes, 1, 1)
++                else:
++                    cov_inv_per_node = th.eye(num_feats).unsqueeze(0).repeat(num_nodes, 1, 1)
++                
++                data_stats['cov_inv'][ntype] = cov_inv_per_node.to(device)
++            
++            # 保存统计信息
++            from utils import stats_to_json
++            stats_to_json(data_stats, data_stats_file)
++            logger.info(f'已保存统计信息到: {data_stats_file}')
+ 
+     # 分数 = 绝对值((距离 - 均值) / 标准差)
+     ntypes = ['api', 'pod']
+diff --git a/RCA/run.py b/RCA/run.py
+--- a/RCA/run.py
++++ b/RCA/run.py
+@@ -26,6 +26,7 @@
+ from mask import mask_operation, load_mask_feat, save_mask_feat
+ from rca import compute_anomaly_score_for_all_samples, counterfactual_rca, unify_results, compute_rca_metrics
+ from ad import cal_metrics_for_ad, get_y_true
++from pcmci_plus_runner import run_pcmci_plus_from_stacked
+ from log import Logger
+ 
+ logger = Logger(__name__)
+@@ -270,6 +271,28 @@
+     nan_nodes = test_dataset.get_nan_nodes()
+     test_dataset = mask_dataset(args, test_dataset, runtime_dir)
+ 
++    pcmci_summary = None
++    if args.use_pcmci_plus:
++        try:
++            pcmci_max_nodes = None if args.pcmci_max_nodes == -1 else args.pcmci_max_nodes
++            pcmci_save_dir = os.path.join(rca_dir, 'pcmci_plus')
++            pcmci_summary, _ = run_pcmci_plus_from_stacked(
++                stacked_nfeat=stacked_nfeat,
++                labels=labels,
++                ntype=args.pcmci_node_type,
++                feat_idx=args.pcmci_feat_index,
++                max_nodes=pcmci_max_nodes,
++                tau_min=args.pcmci_tau_min,
++                tau_max=args.pcmci_tau_max,
++                alpha=args.pcmci_alpha,
++                save_dir=pcmci_save_dir,
++                dgl_id_to_name=test_dataset.dgl_id_to_name if hasattr(test_dataset, 'dgl_id_to_name') else None,
++                nan_nodes=nan_nodes,
++            )
++        except Exception as e:
++            logger.error(f'PCMCIplus 运行失败：{e}')
++            pcmci_summary = {'error': str(e)}
++
+     # 加载模型
+     if model is None:
+         model = load_model(args, num_nodes_dict=test_dataset.num_nodes_dict)
+@@ -293,9 +316,17 @@
+     )
+ 
+     # 因果rca：反事实计算节点累积因果效应
++    # 如果使用了 PCMCIplus，传递边文件路径
++    pcmci_edges_path = None
++    if pcmci_summary is not None and 'edges_path' in pcmci_summary:
++        pcmci_edges_path = pcmci_summary['edges_path']
++        logger.info(f'使用 PCMCIplus 因果关系文件: {pcmci_edges_path}')
++    
+     causal_rca_results = counterfactual_rca(
+         runtime_dir, model, test_dataset, labels, stacked_nfeat, data_stats, dist_stats, propagation_ad_rsts, device,
+-        args.causal_threshold, 'sum', args.dist_type_for_counterfactual, args.score_type, args
++        args.causal_threshold, 'sum', args.dist_type_for_counterfactual, args.score_type, args,
++        pcmci_edges_path=pcmci_edges_path,
++        pcmci_node_type=args.pcmci_node_type if args.use_pcmci_plus else 'api'
+     )
+ 
+     # 重建误差rca：原始节点特征和预测节点特征之差 判断 原始节点特征是否异常
+@@ -333,6 +364,8 @@
+         metrics = compute_rca_metrics(unified_rsts, groundtruths)
+         rca_record['metric']['all'] = metrics
+         rca_record['detail'] = unified_rsts
++        if pcmci_summary is not None:
++            rca_record['pcmci_plus'] = pcmci_summary
+         dict_to_json(rca_record, os.path.join(rca_dir, 'rca_alpha_{:.1f}.json').format(alpha))
+ 
+ 
+diff --git a/RCA/utils.py b/RCA/utils.py
+--- a/RCA/utils.py
++++ b/RCA/utils.py
+@@ -79,6 +79,8 @@
+ 
+ 
+ def load_stats(filepath, device):
++    if not os.path.exists(filepath):
++        return None
+     if filepath.endswith('json'):
+         with open(filepath, 'r') as f:
+             stats = json.load(f)

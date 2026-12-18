@@ -1,0 +1,195 @@
+{
+  "schema_version": "rootmosaic-entity-registry.v1",
+  "dataset": "RM-TT",
+  "entities": [
+    {
+      "entity_id": "ts-contacts-mongo",
+      "entity_type": "database",
+      "aliases": [
+        "ts_contacts_mongo",
+        "ts-contacts-mongo-api",
+        "ts-contacts-mongo-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-contacts-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_contacts_service",
+        "ts-contacts-service-api",
+        "ts-contacts-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-order-mongo",
+      "entity_type": "database",
+      "aliases": [
+        "ts_order_mongo",
+        "ts-order-mongo-api",
+        "ts-order-mongo-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-order-other-mongo",
+      "entity_type": "database",
+      "aliases": [
+        "ts_order_other_mongo",
+        "ts-order-other-mongo-api",
+        "ts-order-other-mongo-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-order-other-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_order_other_service",
+        "ts-order-other-service-api",
+        "ts-order-other-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-order-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_order_service",
+        "ts-order-service-api",
+        "ts-order-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-price-mongo",
+      "entity_type": "database",
+      "aliases": [
+        "ts_price_mongo",
+        "ts-price-mongo-api",
+        "ts-price-mongo-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-price-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_price_service",
+        "ts-price-service-api",
+        "ts-price-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-route-mongo",
+      "entity_type": "database",
+      "aliases": [
+        "ts_route_mongo",
+        "ts-route-mongo-api",
+        "ts-route-mongo-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-route-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_route_service",
+        "ts-route-service-api",
+        "ts-route-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-seat-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_seat_service",
+        "ts-seat-service-api",
+        "ts-seat-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-station-mongo",
+      "entity_type": "database",
+      "aliases": [
+        "ts_station_mongo",
+        "ts-station-mongo-api",
+        "ts-station-mongo-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-station-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_station_service",
+        "ts-station-service-api",
+        "ts-station-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-ticketinfo-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_ticketinfo_service",
+        "ts-ticketinfo-service-api",
+        "ts-ticketinfo-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-train-mongo",
+      "entity_type": "database",
+      "aliases": [
+        "ts_train_mongo",
+        "ts-train-mongo-api",
+        "ts-train-mongo-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-train-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_train_service",
+        "ts-train-service-api",
+        "ts-train-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-travel-mongo",
+      "entity_type": "database",
+      "aliases": [
+        "ts_travel_mongo",
+        "ts-travel-mongo-api",
+        "ts-travel-mongo-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-travel-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_travel_service",
+        "ts-travel-service-api",
+        "ts-travel-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-travel2-mongo",
+      "entity_type": "database",
+      "aliases": [
+        "ts_travel2_mongo",
+        "ts-travel2-mongo-api",
+        "ts-travel2-mongo-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-travel2-service",
+      "entity_type": "service",
+      "aliases": [
+        "ts_travel2_service",
+        "ts-travel2-service-api",
+        "ts-travel2-service-pod"
+      ]
+    },
+    {
+      "entity_id": "ts-ui-dashboard",
+      "entity_type": "service",
+      "aliases": [
+        "ts_ui_dashboard",
+        "ts-ui-dashboard-api",
+        "ts-ui-dashboard-pod"
+      ]
+    }
+  ]
+}

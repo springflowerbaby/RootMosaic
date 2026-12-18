@@ -30,7 +30,7 @@ when faults are composed. Samples provide metrics, logs, traces, and ground
 truth, together with fault-instance records and available relationship
 annotations for more detailed analysis.
 
-This repository hosts the two systems' **deployment and data-collection code**.
+This repository includes both systems' **deployment and data-collection code** and the [evaluation artifact](RootMosaic-Evaluation/README.md).
 Dataset archives are distributed separately through Hugging Face.
 
 <a href="RecShop/assets/figures/rootmosaic-construction-pipeline.png"><img src="RecShop/assets/figures/rootmosaic-construction-pipeline.png" alt="RootMosaic dataset construction pipeline: scenario design, experiment execution, data collection, quality control, ground-truth annotation, and sample packaging" width="1000"></a>
@@ -96,6 +96,7 @@ instead of assuming identical directory structures.
 RootMosaic/
 ├── README.md
 ├── RecShop/                         # RecShop platform and collection workflow
+├── RootMosaic-Evaluation/           # Baselines, splits, predictions and evaluation
 └── rootmosaic-trainticket-collector/ # TrainTicket collection workflow
 ```
 
@@ -104,12 +105,7 @@ RootMosaic/
 | **TrainTicket** | [English](rootmosaic-trainticket-collector/README.md) · [中文](rootmosaic-trainticket-collector/README.zh-CN.md) | [Environment setup](rootmosaic-trainticket-collector/docs/SETUP.md) | [Collection protocol](rootmosaic-trainticket-collector/docs/COLLECTION.md) |
 | **RecShop** | [English](RecShop/README.md) · [中文](RecShop/README_CN.md) | [Deployment](RecShop/docs/DEPLOYMENT.md) · [Collection environment](RecShop/docs/COLLECTION-ENVIRONMENT.md) | [Collection workflow](RecShop/docs/COLLECTION.md) · [Data format](RecShop/docs/DATA-FORMAT.md) |
 
-Clone the repository:
-
-```bash
-git clone https://github.com/springflowerbaby/RootMosaic.git
-cd RootMosaic
-```
+Run the commands below from the root of the downloaded repository.
 
 To **use the released data**, download the archives; a live deployment is not
 required. To **collect new data**, follow the relevant system guide to prepare
@@ -122,6 +118,18 @@ and startup procedures are system-specific. Run collection against a dedicated
 experiment environment and inspect the generated validation reports.
 
 ## Evaluation
+
+[Evaluation code](RootMosaic-Evaluation/README.md) · [12 baseline adapters](RootMosaic-Evaluation/baselines/README.md) · [Fold and pairing protocol](RootMosaic-Evaluation/PROTOCOL.md) · [Reported vs. recomputed values](RootMosaic-Evaluation/results/manuscript_comparison.csv)
+
+To reproduce the scores from 7,140 saved rankings, use Python 3.10 or later.
+
+~~~sh
+cd RootMosaic-Evaluation
+python reproduce.py
+python audit_pairs.py
+~~~
+
+The [evaluation README](RootMosaic-Evaluation/README.md) lists differences between historical and recomputed tables. Raw inference additionally requires telemetry and upstream implementations.
 
 RootMosaic supports ranking-based localization and paired analysis of
 localization changes under fault composition.
@@ -160,10 +168,6 @@ interaction mechanisms.
 - Preserve missing observations and unavailable annotations explicitly instead
   of treating them as measured zeros or assigning inferred relationship labels.
 
-The evaluation definitions above describe the benchmark protocol. Executable
-entry points and supported artifacts are documented within each component;
-this repository overview does not assume a shared top-level evaluation CLI.
-
 ## License and Attribution
 
 Licensing is component-specific. See [RecShop's license](RecShop/LICENSE.md)
@@ -171,10 +175,3 @@ and the TrainTicket collector's
 [third-party notices](rootmosaic-trainticket-collector/THIRD_PARTY_NOTICES.md).
 Dataset licenses are specified separately by their releases; code licenses
 do not automatically apply to the datasets or external model assets.
-
-## Questions
-
-Please use [GitHub Issues](https://github.com/springflowerbaby/RootMosaic/issues)
-for questions about the benchmark or collection code. Include the dataset
-version, system, and relevant sample or scenario identifiers when reporting an
-issue.

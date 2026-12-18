@@ -1,0 +1,213 @@
+diff --git a/alarm.py b/alarm.py
+--- a/alarm.py
++++ b/alarm.py
+@@ -18,7 +18,7 @@
+ logger = Logger(log_path, logging.DEBUG, __name__).getlog()
+ 
+ 
+-metric_threshold_dir = "metric_threshold"
++metric_threshold_dir = dirname(__file__) + "/metric_threshold"
+ 
+ 
+ def get_svc(path):
+@@ -110,6 +110,8 @@
+         service = service.rsplit('-', 1)[0]
+ 
+         csv_file = dirname(__file__) +  "/metric_threshold/" + service + ".csv"
++        if not os.path.exists(csv_file):
++            return 10, 10
+         pod_reader = pd.read_csv(csv_file, usecols=['NetworkP90(ms)'])
+         # print("pod", pod_name, " not found in trace, return default ",
+         #       float(pod_reader.iloc[0]))
+@@ -161,7 +163,7 @@
+         false - no alarm
+     """
+ 
+-    path_list = os.listdir(metric_threshold_dir)
++    path_list = os.listdir(metric_threshold_dir) if os.path.isdir(metric_threshold_dir) else []
+ 
+     if metric_type == "CpuUsageRate(%)" or metric_type == 'MemoryUsageRate(%)':
+         if metric_value > 80:
+diff --git a/data_integrate.py b/data_integrate.py
+--- a/data_integrate.py
++++ b/data_integrate.py
+@@ -18,6 +18,8 @@
+ import tqdm
+ 
+ import concurrent.futures
++
++MAX_WORKERS = min(4, os.cpu_count() or 1)
+ 
+ 
+ log_path = dirname(__file__) + '/log/' + str(datetime.datetime.now().strftime(
+@@ -259,11 +261,16 @@
+                 end_event = service + " " + \
+                     spans['OperationName'].iloc[span_index] + " end"
+ 
+-                span.append_event(Event(timestamp=np.ceil(spans['StartTimeUnixNano'].iloc[span_index]).astype(int),
++                if os.environ.get("NEZHA_RMRS_REPAIR") == "1":
++                    # Structural event types must not merge at Drain's log similarity threshold.
++                    start_event = "SpanStart " + start_event
++                    end_event = "SpanEnd " + end_event
++
++                span.append_event(Event(timestamp=np.ceil(spans['StartTimeUnixNano'].iloc[span_index]).astype(np.int64),
+                                         event=log_parsing(log=start_event, pod=pod, log_template_miner=log_template_miner), pod=pod, ns=ns, spanid=span_id, parentid=parent_id))
+ 
+                 end_timestamp = np.ceil(
+-                    spans['EndTimeUnixNano'].iloc[span_index]).astype(int)
++                    spans['EndTimeUnixNano'].iloc[span_index]).astype(np.int64)
+ 
+                 # log event
+                 try:
+@@ -278,7 +285,7 @@
+                                 # logger.info(logs['Log'].iloc[log_index])
+                                 log = logs['Log'].iloc[log_index]
+                                 timestamp = np.ceil(
+-                                    logs['TimeUnixNano'].iloc[log_index]).astype(int)
++                                    logs['TimeUnixNano'].iloc[log_index]).astype(np.int64)
+ 
+                                 # for log end after span
+                                 if timestamp - end_timestamp > 0:
+@@ -293,6 +300,8 @@
+                     # else:
+                     # logger.debug("Spanid %s is not appear in log" % span_id)
+                 except Exception as e:
++                    if os.environ.get("NEZHA_RMRS_REPAIR") == "1":
++                        raise
+                     logger.error("Catch an exception:", e)
+                     pass
+ 
+@@ -310,7 +319,7 @@
+                                 # logger.info(
+                                 #     "%s, %s", alarm_dict["pod"], alarm_dict["alarm"])
+                                 for index in range(len(alarm_dict["alarm"])):
+-                                    span.append_event(Event(timestamp=np.ceil(spans['StartTimeUnixNano'].iloc[span_index]).astype(int) + index + 1,
++                                    span.append_event(Event(timestamp=np.ceil(spans['StartTimeUnixNano'].iloc[span_index]).astype(np.int64) + index + 1,
+                                                             event=log_parsing(log=alarm_dict["alarm"][index]["metric_type"], pod="alarm",log_template_miner=log_template_miner), pod=pod, ns=ns,spanid=span_id, parentid=parent_id))
+                                 # only add alarm event for the first span group
+                                 # alarm_list.pop(i)
+@@ -322,7 +331,7 @@
+                             # logger.info(
+                             #     "%s, %s", alarm_dict["pod"], alarm_dict["alarm"])
+                             for index in range(len(alarm_dict["alarm"])):
+-                                span.append_event(Event(timestamp=np.ceil(spans['StartTimeUnixNano'].iloc[span_index]).astype(int) + index + 1,
++                                span.append_event(Event(timestamp=np.ceil(spans['StartTimeUnixNano'].iloc[span_index]).astype(np.int64) + index + 1,
+                                                         event=log_parsing(log=alarm_dict["alarm"][index]["metric_type"], pod="alarm",log_template_miner=log_template_miner), pod=pod, ns=ns,spanid=span_id, parentid=parent_id))
+                             # only add alarm event for the first span group
+                             # alarm_list.pop(i)
+@@ -336,6 +345,8 @@
+             # sort span by span start timestamp
+             trace.sort_spans()
+     except Exception as e:
++        if os.environ.get("NEZHA_RMRS_REPAIR") == "1":
++            raise
+         pass
+         # logger.error("Catch an exception: %s", e)
+ 
+@@ -501,7 +512,20 @@
+     # graph = generate_event_graph(trace)
+     # event_graphs.append(graph)
+ 
+-    with concurrent.futures.ProcessPoolExecutor(max_workers=64) as executor1:
++    if os.environ.get("NEZHA_SERIAL") == "1":
++        # Template IDs must refer to the same miner throughout both windows.
++        for traceid in trace_id_reader[0]:
++            trace = get_events_within_trace(
++                trace_reader, log_reader, traceid, alarm_list, ns, log_template_miner)
++            if trace is not None:
++                if not trace.spans:
++                    raise ValueError("Trace integration produced no spans for %s" % traceid)
++                graph = generate_event_graph(trace, log_template_miner)
++                graph.get_support()
++                event_graphs.append(graph)
++        return event_graphs
++
++    with concurrent.futures.ProcessPoolExecutor(max_workers=MAX_WORKERS) as executor1:
+         futures1 = {executor1.submit(
+             get_events_within_trace, trace_reader, log_reader, traceid, alarm_list, ns,log_template_miner) for traceid in trace_id_reader[0]}
+ 
+@@ -511,7 +535,7 @@
+                 log_sequences.append(trace)
+         executor1.shutdown()
+ 
+-    with concurrent.futures.ProcessPoolExecutor(max_workers=64) as executor2:
++    with concurrent.futures.ProcessPoolExecutor(max_workers=MAX_WORKERS) as executor2:
+         futures2 = {executor2.submit(
+             generate_event_graph, trace,log_template_miner) for trace in log_sequences}
+ 
+@@ -567,4 +591,4 @@
+     alarm_list = []
+     event_graphs = data_integrate(
+         trace_file, trace_id_file, log_file, alarm_list, ns)
+-    
+\ No newline at end of file
++    
+diff --git a/log.py b/log.py
+--- a/log.py
++++ b/log.py
+@@ -1,6 +1,7 @@
+ #encoding = utf-8
+ 
+ import logging
++import os
+ 
+ 
+ class Logger():
+@@ -17,14 +18,15 @@
+         fh.setLevel(loglevel)
+         if not self.logger.handlers:
+             # 再创建一个handler，用于输出到控制台
+-            ch = logging.StreamHandler()
+-            ch.setLevel(loglevel)
+             formatter = logging.Formatter(
+                 '[%(levelname)s]%(asctime)s %(filename)s:%(lineno)d: %(message)s')
+             fh.setFormatter(formatter)
+-            ch.setFormatter(formatter)
+             self.logger.addHandler(fh)
+-            self.logger.addHandler(ch)
++            if os.environ.get("NEZHA_QUIET") != "1":
++                ch = logging.StreamHandler()
++                ch.setLevel(loglevel)
++                ch.setFormatter(formatter)
++                self.logger.addHandler(ch)
+ 
+     def getlog(self):
+         return self.logger
+diff --git a/log_parsing.py b/log_parsing.py
+--- a/log_parsing.py
++++ b/log_parsing.py
+@@ -73,8 +73,7 @@
+         if cluster.cluster_id == id:
+             # logger.info(cluster.get_template())
+             return cluster.get_template()
+-    logger.error("Cannot find id %d 's template" % id)
+-    return ""
++    return "unknown_template_%s" % id
+ 
+ 
+ def pod_to_service(log, pod):
+@@ -141,8 +140,7 @@
+                 log_message = re.findall(
+                     r" (.+?#.+?) ", log_message)[0]
+             else:
+-                logger.error(
+-                    "Regex failed: ", str(log_message))
++                log_message = log_message[:200]
+         else:
+             logger.fatal("Unknown pod %s" % (pod))
+ 
+diff --git a/pattern_ranker.py b/pattern_ranker.py
+--- a/pattern_ranker.py
++++ b/pattern_ranker.py
+@@ -89,8 +89,9 @@
+     return score_dict
+ 
+ 
+-def pattern_ranker(normal_pattern_dict, normal_event_graphs, abnormal_time, ns, log_template_miner,topk=10, min_score=0.67):
+-    rca_path = dirname(__file__) +  "/rca_data"
++def pattern_ranker(normal_pattern_dict, normal_event_graphs, abnormal_time, ns, log_template_miner,topk=10, min_score=0.67, rca_path=None):
++    if rca_path is None:
++        rca_path = dirname(__file__) +  "/rca_data"
+     abnormal_pattern_dict, _, alarm_list = get_pattern(abnormal_time, ns, rca_path,log_template_miner)
+     abnormal_pattern_score = abnormal_pattern_ranker(
+         normal_pattern_dict, abnormal_pattern_dict, min_score)

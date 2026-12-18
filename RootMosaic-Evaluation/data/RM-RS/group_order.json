@@ -1,0 +1,26 @@
+[
+  [
+    "fault_category",
+    "cross_class"
+  ],
+  [
+    "fault_category",
+    "intra_class"
+  ],
+  [
+    "operation_window_relation",
+    "nested"
+  ],
+  [
+    "operation_window_relation",
+    "partial_overlap"
+  ],
+  [
+    "operation_window_relation",
+    "staggered"
+  ],
+  [
+    "request_path_relation",
+    "same_request_path"
+  ]
+]

@@ -1,0 +1,233 @@
+{
+  "dataset": "RM-RS",
+  "entities": [
+    {
+      "entity_id": "address",
+      "aliases": [
+        "address",
+        "address_service",
+        "address_api"
+      ]
+    },
+    {
+      "entity_id": "admin-audit",
+      "aliases": [
+        "admin_audit",
+        "admin-audit_service",
+        "admin-audit_api"
+      ]
+    },
+    {
+      "entity_id": "ai-memory",
+      "aliases": [
+        "ai_memory",
+        "ai-memory_service",
+        "ai-memory_api"
+      ]
+    },
+    {
+      "entity_id": "announcement",
+      "aliases": [
+        "announcement",
+        "announcement_service",
+        "announcement_api"
+      ]
+    },
+    {
+      "entity_id": "backend",
+      "aliases": [
+        "backend",
+        "backend_service",
+        "backend_api"
+      ]
+    },
+    {
+      "entity_id": "cart",
+      "aliases": [
+        "cart",
+        "cart_service",
+        "cart_api"
+      ]
+    },
+    {
+      "entity_id": "catalog",
+      "aliases": [
+        "catalog",
+        "catalog_service",
+        "catalog_api"
+      ]
+    },
+    {
+      "entity_id": "catalog-gw",
+      "aliases": [
+        "catalog_gw",
+        "catalog-gw_service",
+        "catalog-gw_api"
+      ]
+    },
+    {
+      "entity_id": "checkout",
+      "aliases": [
+        "checkout",
+        "checkout_service",
+        "checkout_api"
+      ]
+    },
+    {
+      "entity_id": "host",
+      "aliases": [
+        "host",
+        "host_service",
+        "host_api",
+        "node"
+      ]
+    },
+    {
+      "entity_id": "interaction",
+      "aliases": [
+        "interaction",
+        "interaction_service",
+        "interaction_api"
+      ]
+    },
+    {
+      "entity_id": "inventory",
+      "aliases": [
+        "inventory",
+        "inventory_service",
+        "inventory_api"
+      ]
+    },
+    {
+      "entity_id": "llm-rerank",
+      "aliases": [
+        "llm_rerank",
+        "llm-rerank_service",
+        "llm-rerank_api"
+      ]
+    },
+    {
+      "entity_id": "merchant",
+      "aliases": [
+        "merchant",
+        "merchant_service",
+        "merchant_api"
+      ]
+    },
+    {
+      "entity_id": "mysql",
+      "aliases": [
+        "mysql",
+        "mysql_service",
+        "mysql_api",
+        "mysql_items_lock"
+      ]
+    },
+    {
+      "entity_id": "notification",
+      "aliases": [
+        "notification",
+        "notification_service",
+        "notification_api"
+      ]
+    },
+    {
+      "entity_id": "order",
+      "aliases": [
+        "order",
+        "order_service",
+        "order_api"
+      ]
+    },
+    {
+      "entity_id": "payment",
+      "aliases": [
+        "payment",
+        "payment_service",
+        "payment_api"
+      ]
+    },
+    {
+      "entity_id": "pricing",
+      "aliases": [
+        "pricing",
+        "pricing_service",
+        "pricing_api"
+      ]
+    },
+    {
+      "entity_id": "promotion",
+      "aliases": [
+        "promotion",
+        "promotion_service",
+        "promotion_api"
+      ]
+    },
+    {
+      "entity_id": "rec-agent",
+      "aliases": [
+        "rec_agent",
+        "rec-agent_service",
+        "rec-agent_api",
+        "recommendation-agent",
+        "recommendation_agent"
+      ]
+    },
+    {
+      "entity_id": "review",
+      "aliases": [
+        "review",
+        "review_service",
+        "review_api"
+      ]
+    },
+    {
+      "entity_id": "review-query",
+      "aliases": [
+        "review_query",
+        "review-query_service",
+        "review-query_api"
+      ]
+    },
+    {
+      "entity_id": "sasrec",
+      "aliases": [
+        "sasrec",
+        "sasrec_service",
+        "sasrec_api"
+      ]
+    },
+    {
+      "entity_id": "search",
+      "aliases": [
+        "search",
+        "search_service",
+        "search_api"
+      ]
+    },
+    {
+      "entity_id": "shipping",
+      "aliases": [
+        "shipping",
+        "shipping_service",
+        "shipping_api"
+      ]
+    },
+    {
+      "entity_id": "shop-web",
+      "aliases": [
+        "shop_web",
+        "shop-web_service",
+        "shop-web_api"
+      ]
+    },
+    {
+      "entity_id": "user",
+      "aliases": [
+        "user",
+        "user_service",
+        "user_api"
+      ]
+    }
+  ]
+}

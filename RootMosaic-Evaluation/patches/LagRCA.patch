@@ -1,0 +1,52 @@
+diff --git a/model/MultiLagCausalLearner.py b/model/MultiLagCausalLearner.py
+--- a/model/MultiLagCausalLearner.py
++++ b/model/MultiLagCausalLearner.py
+@@ -68,10 +68,10 @@
+         
+         mask_expanded = self.mask.view(1, 1, N, N)
+         
+-        logits = logits.masked_fill(mask_expanded == 0, -1e9)
++        logits = logits.masked_fill(mask_expanded == 0, -20.0)
+        
+         eye = torch.eye(N, device=self.device).view(1, 1, N, N)
+-        logits = logits.masked_fill(eye == 1, -1e9)
++        logits = logits.masked_fill(eye == 1, -20.0)
+         
+       
+         M = self.gumbel_sigmoid(logits, tau=temperature, hard=hard) # [B, K, N, N] \in {0, 1} (approx)
+@@ -101,4 +101,4 @@
+         
+         loss_l1 = torch.mean(torch.abs(A_stack))
+         
+-        return loss_l1
+\ No newline at end of file
++        return loss_l1
+diff --git a/module/DataProcessor.py b/module/DataProcessor.py
+--- a/module/DataProcessor.py
++++ b/module/DataProcessor.py
+@@ -1,6 +1,9 @@
+ import pandas as pd
+ import torch
+-from torch_geometric.data import Batch
++try:
++    from torch_geometric.data import Batch
++except ModuleNotFoundError:
++    Batch = None
+ from collections import defaultdict
+ 
+ 
+@@ -181,6 +184,7 @@
+     def __init__(self,data_processor, config):
+         self.data_processor = data_processor
+         self.config = config
++        self.windows = self.data_processor.generate_multi_windows(5)
+         
+ 
+         #self.windows = self.data_processor.generate_windows_normal()  # 生成滑动窗口数据对
+@@ -195,4 +199,4 @@
+         x_window, y_window = self.windows[idx]
+         
+         instance_names = list(map(str, self.config.all_enum.keys()))
+-        return x_window, instance_names, y_window,
+\ No newline at end of file
++        return x_window, instance_names, y_window,

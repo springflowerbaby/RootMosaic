@@ -1,0 +1,35 @@
+diff --git a/main_dycause.py b/main_dycause.py
+--- a/main_dycause.py
++++ b/main_dycause.py
+@@ -267,7 +267,7 @@
+                 pbar.update(1)
+             return
+ 
+-        executor = ThreadPoolExecutor(max_workers=3)
++        executor = ThreadPoolExecutor(max_workers=int(kws.get("max_workers", 3)))
+         i = 0
+         for x_i in range(len(data_head)):
+             for y_i in range(len(data_head)):
+@@ -444,8 +444,13 @@
+                             "", ranked_nodes[j][0], ranked_nodes[j][1]
+                         )
+                     )
+-            prkS = pr_stat(ranked_nodes, true_root_cause)
+-            acc = my_acc(ranked_nodes, true_root_cause, len(data_head))
++            # External benchmark callers score the full entity truth separately.
++            if kws.get("evaluate_metrics", True):
++                prkS = pr_stat(ranked_nodes, true_root_cause)
++                acc = my_acc(ranked_nodes, true_root_cause, len(data_head))
++            else:
++                prkS = [float("nan")] * len(topk_list)
++                acc = float("nan")
+             prkS_list.append(prkS)
+             acc_list.append(acc)
+         prkS = np.mean(np.array(prkS_list), axis=0).tolist()
+@@ -567,4 +572,4 @@
+         max_workers=args.max_workers,
+     )
+     toc = time.time() - tic
+-    print('Used time: {:.4f} seconds'.format(toc))
+\ No newline at end of file
++    print('Used time: {:.4f} seconds'.format(toc))

@@ -1,0 +1,22 @@
+{
+  "reviewer_a": "design_intent_review",
+  "reviewer_b": "executed_workload_review",
+  "arbitration_rule": "Prefer the workload and dependency paths actually exercised by the released collector. Preserve design names only as scenario_family. Treat interaction labels as observable interaction archetypes, not topology labels.",
+  "request_path_definition": {
+    "same_request_path": "All root components lie on one request path exercised by the released workload.",
+    "partially_shared_path": "At least two roots share an exercised path and at least one other root lies on a separate path.",
+    "different_request_path": "The released workload observes the roots through separate request paths and provides no supported shared root-to-root path."
+  },
+  "interaction_definition": {
+    "independent_parallel": "Root-specific signatures coexist without supported amplification or masking evidence.",
+    "trigger_amplifier": "A counterfactual comparison shows that one root measurably increases the effect of another.",
+    "fault_masking": "One root hides another on a path while the hidden root remains recoverable from component-specific evidence, a root-only window, or another path."
+  },
+  "role_definition": {
+    "primary": "The initiating or principal causal contributor.",
+    "secondary": "A direct but non-primary contributor.",
+    "amplifier": "A contributor with verified amplification relative to the primary-only counterfactual.",
+    "co_primary": "A direct contributor with no justified primary-secondary ordering.",
+    "chain_position": "An ordinal position retained separately from root_role."
+  }
+}
