@@ -1,0 +1,17 @@
+{
+  "method": "RCLAgent-V2 (LLM-based multi-agent root-cause localization, TDSC 2026), upstream LLM4AIOps/RCLAgent-V2 commit 3052e7a",
+  "model": "deepseek-v4-flash (API reports model 'deepseek-flash')",
+  "runs": {
+    "A_nonthinking_512": {"trace_selection": "A", "thinking": "disabled", "max_tokens": 512, "temperature": 0},
+    "B_thinking_4096": {"trace_selection": "B", "thinking": {"type": "enabled"}, "max_tokens": 4096, "temperature": 0, "note": "temperature has no effect in thinking mode; effort, top_p and top_k are not sent"},
+    "B_thinking_8192_rerun": {"trace_selection": "B", "thinking": {"type": "enabled"}, "max_tokens": 8192, "scope": "only the 13 runs that failed under B_thinking_4096"}
+  },
+  "trace_selection": {
+    "B": "Follows RCLAgent-V2's TrainTicket (Nezha) preprocessing: per run, up to 5 traces with the longest root-span duration, ties in source order. Adapted: traces come from the RootMosaic fault observation window instead of the injection minute; health-check probes are excluded; no home/welcome filter; same rule for RM-TT and RM-RS.",
+    "A": "Earlier adapter: home/welcome requests filtered; greedy order by errors, new services, service count, multi-span, duration; 5 traces."
+  },
+  "fusion": "Per-trace rankings are fused by reciprocal rank (RCLAgent-V2's best-of-N evaluation needs ground truth and is not used).",
+  "candidates": {"RM-TT": 21, "RM-RS": 52},
+  "model_inputs_exclude": ["ground truth", "scenario and fault identifiers", "injection records", "post-recovery data"],
+  "scoring": "Each run scored once against its labeled root set; unranked runs (empty or failed) score zero; rows average per-run scores. See scripts/tables.py."
+}

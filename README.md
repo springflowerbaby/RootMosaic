@@ -97,6 +97,7 @@ RootMosaic/
 ├── README.md
 ├── RecShop/                         # RecShop platform and collection workflow
 ├── RootMosaic-Evaluation/           # Baselines, splits, predictions and evaluation
+├── RootMosaic-LLM-Baseline/         # LLM-based baseline (RCLAgent-V2) results
 └── rootmosaic-trainticket-collector/ # TrainTicket collection workflow
 ```
 
@@ -130,6 +131,8 @@ python audit_pairs.py
 ~~~
 
 The [evaluation README](RootMosaic-Evaluation/README.md) lists differences between historical and recomputed tables. Raw inference additionally requires telemetry and upstream implementations.
+
+The [LLM-based baseline](RootMosaic-LLM-Baseline/README.md) reports RCLAgent-V2 on all 595 fault runs, with per-run model inputs, rankings and metrics. Run `python scripts/tables.py` in that directory to reproduce its tables.
 
 RootMosaic supports ranking-based localization and paired analysis of
 localization changes under fault composition.
@@ -173,5 +176,7 @@ interaction mechanisms.
 Licensing is component-specific. See [RecShop's license](RecShop/LICENSE.md)
 and the TrainTicket collector's
 [third-party notices](rootmosaic-trainticket-collector/THIRD_PARTY_NOTICES.md).
+The RCLAgent-V2 adapter keeps its upstream
+[MIT license](RootMosaic-LLM-Baseline/adapter/LICENSE).
 Dataset licenses are specified separately by their releases; code licenses
 do not automatically apply to the datasets or external model assets.
