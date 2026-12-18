@@ -1,0 +1,779 @@
+{
+  "multirca_bench/baselines/eadro/hawkes_worker.py": {
+    "--jobs": {
+      "required": "True"
+    }
+  },
+  "multirca_bench/baselines/eadro/prepare_rmrs.py": {
+    "--dataset-root": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--fold-manifest": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--output-dir": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--hawkes-python": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--hawkes-deps": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--workers": {
+      "type": "int",
+      "default": "4"
+    },
+    "--resume": {
+      "action": "'store_true'"
+    }
+  },
+  "multirca_bench/baselines/eadro/prepare_rmtt.py": {
+    "--dataset-root": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--fold-manifest": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--entity-registry": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--topology": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--output-dir": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--hawkes-python": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--hawkes-deps": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--extract-only": {
+      "action": "'store_true'"
+    },
+    "--workers": {
+      "type": "int",
+      "default": "4"
+    }
+  },
+  "multirca_bench/baselines/eadro/rerun_rmtt.py": {
+    "--output-dir": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--hawkes-python": {
+      "type": "Path",
+      "default": "Path('python')"
+    }
+  },
+  "multirca_bench/baselines/eadro/runner.py": {
+    "--input-manifest": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--fold-manifest": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--output-dir": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--label-policy": {
+      "choices": "['single_root_only', 'uniform_root_ce']",
+      "default": "'single_root_only'"
+    },
+    "--preflight-only": {
+      "action": "'store_true'"
+    },
+    "--epochs": {
+      "type": "int",
+      "default": "50"
+    },
+    "--batch-size": {
+      "type": "int",
+      "default": "32"
+    },
+    "--lr": {
+      "type": "float",
+      "default": "0.001"
+    },
+    "--seed": {
+      "type": "int",
+      "default": "42"
+    },
+    "--device": {
+      "default": "'cpu'"
+    },
+    "--threads": {
+      "type": "int",
+      "default": "4"
+    }
+  },
+  "multirca_bench/scripts/run_tt_baro_eadro_fold4.py": {
+    "--dataset-root": {
+      "default": "'workspace/trainticket/datasets/k8s-v3.1-main'"
+    },
+    "--force-features": {
+      "action": "'store_true'"
+    }
+  },
+  "rootmosaic_eval/cli.py": {
+    "--canonical-csv": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--source-folds": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--fold-runs-root": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--rq4-observations": {
+      "type": "Path",
+      "default": "None"
+    },
+    "--output-dir": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--fold-source": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--prediction": {
+      "action": "'append'",
+      "default": "[]"
+    },
+    "--rq4-pair-catalog": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--dataset-root": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--source-json": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--pair-manifest": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--canonical-cases": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--entity-registry": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--fold-manifest": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--predictions-dir": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--rq4-pairs": {
+      "type": "Path",
+      "default": "None"
+    },
+    "--k": {
+      "default": "'1,3,5'"
+    }
+  },
+  "tools/build_from_lagrca_chunks.py": {
+    "--chunk-dir": {
+      "required": "True"
+    },
+    "--out-root": {
+      "required": "True"
+    },
+    "--dataset-name": {
+      "required": "True"
+    },
+    "--train-start": {
+      "default": "'2026-01-01'"
+    },
+    "--test-date": {
+      "default": "'2026-01-10'"
+    },
+    "--train-days": {
+      "type": "int",
+      "default": "3"
+    },
+    "--test-gap-minutes": {
+      "type": "int",
+      "default": "10"
+    },
+    "--max-train-minutes": {
+      "type": "int",
+      "default": "None"
+    },
+    "--fill-train-missing": {
+      "action": "'store_true'"
+    }
+  },
+  "tools/convert_mr1_predictions_to_mr2_schema.py": {
+    "--dataset-root": {
+      "default": "'workspace/trainticket/datasets/k8s-v3.1-main'"
+    },
+    "--input-dir": {
+      "default": "'workspace/trainticket/datasets/k8s-v3.1-main\\\\_manifests\\\\baseline_validation\\\\fold4_baro_eadro_trainticket'"
+    },
+    "--output-root": {
+      "default": "'workspace/trainticket/datasets/k8s-v3.1-main\\\\results\\\\trainticket_mr1_result'"
+    },
+    "--k": {
+      "default": "'1,3,5'"
+    }
+  },
+  "tools/evaluate_causelens_mrcbench.py": {
+    "--rca-json": {
+      "required": "True"
+    },
+    "--truth-json": {
+      "default": "'MRCBench/causelens_graph_v3/mrcbench_truth.json'"
+    },
+    "--mrcbench-root": {
+      "default": "'MRCBench/Recshop'"
+    },
+    "--output-dir": {
+      "default": "'MRCBench/results/causelens'"
+    },
+    "--include-sample-ids": {
+      "default": "None"
+    },
+    "--k": {
+      "default": "'1,3,5'"
+    }
+  },
+  "tools/prepare_causelens_mrcbench.py": {
+    "--mrcbench-root": {
+      "default": "'MRCBench/Recshop'"
+    },
+    "--output-dir": {
+      "default": "'MRCBench/causelens_graph'"
+    },
+    "--min-roots": {
+      "type": "int",
+      "default": "1"
+    },
+    "--max-cases": {
+      "type": "int",
+      "default": "None"
+    },
+    "--include-sample-ids": {
+      "default": "None"
+    },
+    "--train-date": {
+      "default": "'2026-07-07'"
+    },
+    "--series-cache-dir": {
+      "type": "Path",
+      "default": "None"
+    }
+  },
+  "tools/prepare_causelens_rmrs.py": {
+    "--fold-manifest": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--fold": {
+      "type": "int",
+      "required": "True"
+    },
+    "--output-dir": {
+      "type": "Path",
+      "required": "True"
+    },
+    "--cache-dir": {
+      "type": "Path",
+      "default": "None"
+    }
+  },
+  "tools/prepare_eadro_cv_mrcbench.py": {
+    "--mrcbench-root": {
+      "default": "'MRCBench/Recshop'"
+    },
+    "--eadro-root": {
+      "default": "'Eadro-main'"
+    },
+    "--output-prefix": {
+      "default": "'MRCBENCH_RQ2_CV'"
+    },
+    "--folds": {
+      "type": "int",
+      "default": "5"
+    },
+    "--min-roots": {
+      "type": "int",
+      "default": "1"
+    },
+    "--seed": {
+      "type": "int",
+      "default": "42"
+    },
+    "--group-by-scenario": {
+      "action": "'store_true'"
+    },
+    "--fold-sample-ids-dir": {
+      "type": "Path",
+      "default": "None"
+    },
+    "--target-len": {
+      "type": "int",
+      "default": "None"
+    },
+    "--metrics": {
+      "default": "DEFAULT_METRICS"
+    }
+  },
+  "tools/prepare_eadro_mrcbench.py": {
+    "--mrcbench-root": {
+      "default": "'MRCBench/Recshop'"
+    },
+    "--eadro-root": {
+      "default": "'Eadro-main'"
+    },
+    "--output-name": {
+      "default": "'MRCBENCH_RQ2'"
+    },
+    "--min-roots": {
+      "type": "int",
+      "default": "1"
+    },
+    "--max-cases": {
+      "type": "int",
+      "default": "None"
+    },
+    "--train-ratio": {
+      "type": "float",
+      "default": "0.7"
+    },
+    "--seed": {
+      "type": "int",
+      "default": "42"
+    },
+    "--target-len": {
+      "type": "int",
+      "default": "None"
+    },
+    "--metrics": {
+      "default": "DEFAULT_METRICS"
+    }
+  },
+  "tools/prepare_lagrca_rmrs.py": {
+    "--mrcbench-root": {
+      "required": "True"
+    },
+    "--fold-dir": {
+      "required": "True"
+    },
+    "--output-root": {
+      "required": "True"
+    },
+    "--target-len": {
+      "type": "int",
+      "default": "240"
+    }
+  },
+  "tools/prepare_nezha_mrcbench.py": {
+    "--mrcbench-root": {
+      "default": "'MRCBench/RecShop数据集'"
+    },
+    "--output-dir": {
+      "required": "True"
+    },
+    "--include-sample-ids": {
+      "default": "None"
+    },
+    "--min-roots": {
+      "type": "int",
+      "default": "1"
+    },
+    "--max-cases": {
+      "type": "int",
+      "default": "None"
+    },
+    "--max-trace-spans": {
+      "type": "int",
+      "default": "300"
+    },
+    "--max-logs": {
+      "type": "int",
+      "default": "600"
+    }
+  },
+  "tools/prepare_rmrs_4fold.py": {
+    "--dataset-root": {
+      "required": "True"
+    },
+    "--output-root": {
+      "required": "True"
+    },
+    "--folds": {
+      "type": "int",
+      "default": "4"
+    }
+  },
+  "tools/prepare_rmrs_diagfusion_events.py": {
+    "--output": {
+      "type": "Path",
+      "default": "DEFAULT_OUTPUT"
+    },
+    "--max-cases": {
+      "type": "int"
+    }
+  },
+  "tools/run_baro_mrcbench.py": {
+    "--mrcbench-root": {
+      "default": "'MRCBench/Recshop'"
+    },
+    "--baro-root": {
+      "default": "'baro-main'"
+    },
+    "--output-dir": {
+      "default": "'MRCBench/results/baro'"
+    },
+    "--min-roots": {
+      "type": "int",
+      "default": "1"
+    },
+    "--max-cases": {
+      "type": "int",
+      "default": "None"
+    },
+    "--include-sample-ids": {
+      "default": "None"
+    },
+    "--k": {
+      "default": "'1,3,5'"
+    }
+  },
+  "tools/run_causelens_compat.py": {
+    "--causelens-root": {
+      "required": "True"
+    },
+    "--legacy-site-packages": {
+      "required": "True"
+    }
+  },
+  "tools/run_dycause_mrcbench.py": {
+    "--dataset-root": {
+      "required": "True"
+    },
+    "--include-sample-ids": {
+      "required": "True"
+    },
+    "--output-dir": {
+      "required": "True"
+    },
+    "--dycause-root": {
+      "required": "True"
+    },
+    "--max-cases": {
+      "type": "int",
+      "default": "None"
+    }
+  },
+  "tools/run_lagrca_mrcbench.py": {
+    "--lagrca-root": {
+      "default": "'MRCBench/baselines_src/LagRCA'"
+    },
+    "--chunk-dir": {
+      "required": "True"
+    },
+    "--output-dir": {
+      "required": "True"
+    },
+    "--epochs": {
+      "type": "int",
+      "default": "3"
+    },
+    "--batch-size": {
+      "type": "int",
+      "default": "16"
+    },
+    "--test-batch-size": {
+      "type": "int",
+      "default": "16"
+    },
+    "--lr": {
+      "type": "float",
+      "default": "0.001"
+    },
+    "--window-size": {
+      "type": "int",
+      "default": "10"
+    },
+    "--stride": {
+      "type": "int",
+      "default": "1"
+    },
+    "--hidden-dim": {
+      "type": "int",
+      "default": "64"
+    },
+    "--grad-clip": {
+      "type": "float",
+      "default": "1.0"
+    },
+    "--normal-steps": {
+      "type": "int",
+      "default": "120"
+    },
+    "--normal-row-stride": {
+      "type": "int",
+      "default": "4"
+    },
+    "--max-train-rows": {
+      "type": "int",
+      "default": "2000"
+    },
+    "--adj-mode": {
+      "choices": "['full', 'recshop']",
+      "default": "'full'"
+    },
+    "--max-cases": {
+      "type": "int",
+      "default": "None"
+    },
+    "--seed": {
+      "type": "int",
+      "default": "42"
+    },
+    "--gpu": {
+      "action": "'store_true'"
+    },
+    "--inference-threads": {
+      "type": "int",
+      "default": "None"
+    },
+    "--k": {
+      "default": "'1,3,5'"
+    }
+  },
+  "tools/run_mrcbench_adapter_baselines.py": {
+    "--mrcbench-root": {
+      "default": "'MRCBench/RecShop数据集'"
+    },
+    "--output-root": {
+      "default": "'MRCBench/results/recshop195_result/fold_runs/F0'"
+    },
+    "--methods": {
+      "default": "'diagfusion,nezha,dycause'"
+    },
+    "--min-roots": {
+      "type": "int",
+      "default": "1"
+    },
+    "--include-sample-ids": {
+      "default": "None"
+    },
+    "--metadata": {
+      "default": "None"
+    },
+    "--k": {
+      "default": "'1,3,5'"
+    }
+  },
+  "tools/run_nezha_mrcbench.py": {
+    "--nezha-root": {
+      "default": "'MRCBench/baselines_src/Nezha'"
+    },
+    "--prepared-metadata": {
+      "required": "True"
+    },
+    "--output-dir": {
+      "required": "True"
+    },
+    "--ns": {
+      "default": "'ts'"
+    },
+    "--max-cases": {
+      "type": "int",
+      "default": "None"
+    },
+    "--case-timeout-sec": {
+      "type": "int",
+      "default": "None"
+    },
+    "--resume": {
+      "action": "'store_true'"
+    },
+    "--child-mode": {
+      "action": "'store_true'"
+    }
+  },
+  "tools/run_rcaeval_metric_mrcbench.py": {
+    "--mrcbench-root": {
+      "default": "'MRCBench/Recshop'"
+    },
+    "--rcaeval-root": {
+      "default": "'MRCBench/baselines_src/RCAEval'"
+    },
+    "--output-root": {
+      "default": "'MRCBench/results'"
+    },
+    "--methods": {
+      "default": "'circa,rcd,e_diagnosis,causalrca,run'"
+    },
+    "--min-roots": {
+      "type": "int",
+      "default": "1"
+    },
+    "--max-cases": {
+      "type": "int",
+      "default": "None"
+    },
+    "--include-sample-ids": {
+      "default": "None"
+    },
+    "--k": {
+      "default": "'1,3,5'"
+    },
+    "--rcd-max-points": {
+      "type": "int",
+      "default": "120"
+    },
+    "--causalrca-max-points": {
+      "type": "int",
+      "default": "None"
+    },
+    "--causalrca-max-metrics": {
+      "type": "int",
+      "default": "None"
+    },
+    "--causalrca-epochs": {
+      "type": "int",
+      "default": "None"
+    },
+    "--causalrca-k-max-iter": {
+      "type": "int",
+      "default": "None"
+    },
+    "--resume": {
+      "action": "'store_true'"
+    }
+  },
+  "tools/run_rcaeval_trace_mrcbench.py": {
+    "--mrcbench-root": {
+      "default": "'MRCBench/Recshop'"
+    },
+    "--rcaeval-root": {
+      "default": "'MRCBench/baselines_src/RCAEval'"
+    },
+    "--output-root": {
+      "default": "'MRCBench/results'"
+    },
+    "--methods": {
+      "default": "'tracerca,microrank'"
+    },
+    "--min-roots": {
+      "type": "int",
+      "default": "1"
+    },
+    "--max-cases": {
+      "type": "int",
+      "default": "None"
+    },
+    "--include-sample-ids": {
+      "default": "None"
+    },
+    "--k": {
+      "default": "'1,3,5'"
+    }
+  },
+  "tools/run_rmrs_circa_repair.py": {
+    "--child": {},
+    "--result": {},
+    "--max-cases": {
+      "type": "int"
+    },
+    "--probe": {
+      "action": "'store_true'"
+    },
+    "--retry-errors": {
+      "action": "'store_true'"
+    },
+    "--timeout": {
+      "type": "int",
+      "default": "180"
+    },
+    "--max-k": {
+      "type": "int"
+    },
+    "--metric-profile": {
+      "choices": "['all', 'core']",
+      "default": "'all'"
+    },
+    "--output": {
+      "type": "Path",
+      "default": "OUT"
+    }
+  },
+  "tools/run_rmrs_diagfusion.py": {
+    "--protocol": {
+      "required": "True",
+      "choices": "['multilabel', 'single-root']"
+    },
+    "--output": {
+      "type": "Path",
+      "default": "OUT"
+    },
+    "--fold": {
+      "type": "int",
+      "choices": "range(4)"
+    },
+    "--epochs": {
+      "type": "int",
+      "default": "6000"
+    },
+    "--timing-only": {
+      "action": "'store_true'"
+    }
+  },
+  "tools/run_rmrs_dycause_repair.py": {
+    "--smoke": {
+      "action": "'store_true'"
+    }
+  },
+  "tools/run_rmrs_nezha_repair.py": {
+    "--child": {},
+    "--result": {},
+    "--output": {
+      "type": "Path",
+      "default": "OUT"
+    },
+    "--probe": {
+      "action": "'store_true'"
+    },
+    "--timeout": {
+      "type": "int",
+      "default": "180"
+    },
+    "--retry-errors": {
+      "action": "'store_true'"
+    }
+  }
+}

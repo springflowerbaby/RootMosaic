@@ -1,0 +1,97 @@
+{
+  "components": [
+    {
+      "name": "ts-ui-dashboard",
+      "kind": "ui"
+    },
+    {
+      "name": "ts-travel-service",
+      "kind": "business",
+      "dependency": "ts-travel-mongo"
+    },
+    {
+      "name": "ts-travel-mongo",
+      "kind": "database"
+    },
+    {
+      "name": "ts-route-service",
+      "kind": "business",
+      "dependency": "ts-route-mongo"
+    },
+    {
+      "name": "ts-route-mongo",
+      "kind": "database"
+    },
+    {
+      "name": "ts-station-service",
+      "kind": "business",
+      "dependency": "ts-station-mongo"
+    },
+    {
+      "name": "ts-station-mongo",
+      "kind": "database"
+    },
+    {
+      "name": "ts-train-service",
+      "kind": "business",
+      "dependency": "ts-train-mongo"
+    },
+    {
+      "name": "ts-train-mongo",
+      "kind": "database"
+    },
+    {
+      "name": "ts-price-service",
+      "kind": "business",
+      "dependency": "ts-price-mongo"
+    },
+    {
+      "name": "ts-price-mongo",
+      "kind": "database"
+    },
+    {
+      "name": "ts-travel2-service",
+      "kind": "business",
+      "dependency": "ts-travel2-mongo"
+    },
+    {
+      "name": "ts-travel2-mongo",
+      "kind": "database"
+    },
+    {
+      "name": "ts-seat-service",
+      "kind": "business"
+    },
+    {
+      "name": "ts-ticketinfo-service",
+      "kind": "business"
+    },
+    {
+      "name": "ts-order-service",
+      "kind": "business",
+      "dependency": "ts-order-mongo"
+    },
+    {
+      "name": "ts-order-mongo",
+      "kind": "database"
+    },
+    {
+      "name": "ts-order-other-service",
+      "kind": "business",
+      "dependency": "ts-order-other-mongo"
+    },
+    {
+      "name": "ts-order-other-mongo",
+      "kind": "database"
+    },
+    {
+      "name": "ts-contacts-service",
+      "kind": "business",
+      "dependency": "ts-contacts-mongo"
+    },
+    {
+      "name": "ts-contacts-mongo",
+      "kind": "database"
+    }
+  ]
+}

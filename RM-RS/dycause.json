@@ -1,0 +1,27 @@
+{
+  "method": "DyCause",
+  "n": 345,
+  "elapsed_sec": 543.8910000000033,
+  "max_workers": 1,
+  "numerical_threads": 1,
+  "internal_evaluation": false,
+  "training": "unsupervised",
+  "changed_input_or_ranking_parameters": false,
+  "cache_policy": "new matrix/runtime/source fingerprint; no unverified legacy cache reuse",
+  "root_labels": "external evaluator only; empty truth list passed to inference",
+  "settings": {
+    "before_length_max": 100,
+    "after_length_max": 100,
+    "step": 20,
+    "lag": 5,
+    "topk_path": 60,
+    "num_sel_node": 1,
+    "mean_method": "arithmetic",
+    "seed": 42
+  },
+  "limitations": [
+    "Original latency/success-only input retained; root candidates can be absent",
+    "Original frontend selection retained",
+    "Empty algorithm rankings are not filled"
+  ]
+}
