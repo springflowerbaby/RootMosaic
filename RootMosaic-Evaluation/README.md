@@ -43,17 +43,6 @@ python -B baselines/microrank/run.py --action plan --dataset RM-RS --fold 0
 | How are tables generated? | [Replay script](reproduce.py), [scoring](adapters/rootmosaic_eval/metrics.py), [per-case scores](results/per_case.csv), [fold and method breakdown](results/by_method_fold.csv) |
 | Which figures and tables can I inspect? | [Table 4](results/table4.csv), [Table 5](results/table5.csv), [Table 6](results/table6.csv), [Table 7](results/table7.csv), [Figure 5](results/figure5.csv), [pair outcomes](results/paired_observations.csv) |
 
-## Relationship to the submitted tables
-
-The default replay consistently uses all 12 methods, the patched Eadro network for RM-TT and the final RM-RS prediction set. It computes results before reading manuscript values. The [cell comparison](results/manuscript_comparison.csv) covers 321 reported scalars. Of these, 268 match at four decimal places, 50 differ and 3 have no supported group in the current membership file.
-
-* Table 4 has three differences on RM-RS. They affect the BARO FullHit@R SD, DiagFusion NDCG@R SD and Nezha Recall@R mean.
-* Table 5 used earlier RM-TT rankings for the Eadro column. All 12 RM-TT values differ. RM-RS agrees.
-* Table 6 used different method subsets and an earlier RM-TT aggregation. Of 36 comparable values, 35 differ. The three values for disjoint_paths are unavailable under the current grouping. Missing results are printed as N/A.
-* Table 7 agrees on all 18 values. Figure 5 count and rate checks cover both datasets and all 12 methods.
-
-[Historical aggregates](results/historical_aggregates.csv) reproduce the submitted RM-TT Table 5 and 6 values from archived method means, including their actual method lists. These values have a separate provenance from the unified replay. See [protocol details](PROTOCOL.md).
-
 ## Scope
 
 The [SHA-256 manifest](SHA256SUMS) covers the distributed files before local reruns. The saved-ranking evaluation is self-contained. Training or inferring from raw telemetry additionally requires the datasets, upstream software, model-specific dependencies and, in some cases, legacy input files. [Baseline setup](BASELINES.md) describes what is bundled and what must be supplied externally. No model weights, raw telemetry or third-party repository histories are bundled. Only the 12 methods used in the main evaluation are scored.
