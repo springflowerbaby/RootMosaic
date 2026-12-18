@@ -31,8 +31,6 @@ python -B baselines/microrank/run.py --dataset RM-TT
 python -B baselines/microrank/run.py --action plan --dataset RM-RS --fold 0
 ```
 
-Omit the dataset to replay both systems. Look under `runs/microrank/RM-TT/` for case scores, fold scores, the Table 4 row and Figure 5 transitions. The tests compare these summaries for all 24 method–dataset combinations against the unified results. Native execution is opt-in and requires [separate inputs](BASELINES.md). The RM-TT implementations of DiagFusion, DyCause and Nezha are simplified adapters. In particular, the [historical Nezha adapter](baselines/nezha/) uses a RecShop edge list that does not cover TrainTicket entities.
-
 ## Where to look
 
 | Question | Files |
