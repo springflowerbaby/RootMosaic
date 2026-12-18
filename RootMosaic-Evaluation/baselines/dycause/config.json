@@ -1,0 +1,40 @@
+{
+  "id": "dycause",
+  "name": "DyCause",
+  "upstream": "DyCause",
+  "source": "https://github.com/PanYicheng/dycause_rca/tree/b3f0f688432bdfac07369f37297b631486abedc0",
+  "datasets": {
+    "RM-TT": {
+      "predictions": "data/RM-TT/predictions/dycause.csv",
+      "scope": "score each fold separately (0 to 3)",
+      "records": [
+        "config/RM-TT/F0/dycause.json",
+        "config/RM-TT/F1/dycause.json",
+        "config/RM-TT/F2/dycause.json",
+        "config/RM-TT/F3/dycause.json"
+      ],
+      "adapters": [
+        "adapters/tools/run_mrcbench_adapter_baselines.py"
+      ],
+      "steps": [
+        "score"
+      ]
+    },
+    "RM-RS": {
+      "predictions": "data/RM-RS/predictions/dycause.csv",
+      "scope": "all folds in one invocation",
+      "records": [
+        "config/RM-RS/dycause.json"
+      ],
+      "adapters": [
+        "adapters/tools/run_rmrs_dycause_repair.py",
+        "adapters/tools/run_dycause_mrcbench.py"
+      ],
+      "steps": [
+        "score"
+      ]
+    }
+  },
+  "reference_repository": "https://github.com/PanYicheng/dycause_rca",
+  "implementation_url": "https://github.com/PanYicheng/dycause_rca/tree/b3f0f688432bdfac07369f37297b631486abedc0"
+}

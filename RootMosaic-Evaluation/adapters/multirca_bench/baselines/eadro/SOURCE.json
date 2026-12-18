@@ -1,0 +1,19 @@
+{
+  "upstream": "https://github.com/BEbillionaireUSD/Eadro",
+  "local_source": "workspace/trainticket/datasets/k8s-v3.1-main/baselines_src/Eadro/codes/model.py",
+  "original_sha256": "39982f774d86064b5befe969552e6d48141f2529b53e1eb00d88e1aeb55d1eaa",
+  "patched_model_sha256": "1f871030edb670c6143d0cc921e807794802ba4e9ecfcf7b54ed8671e69894ff",
+  "fixes": {
+    "dev=device, dropout=trace_dropout)": "dev=device)",
+    "dev=device, dropout=metric_dropout)": "dev=device)",
+    "self.locator(embeddings)": "self.localizer(embeddings)",
+    "self.locator_criterion(locate_logits, fault_indexs.to(self.device))": "self.localizer_criterion(locate_logits, fault_indexs.to(self.device)) if (fault_indexs >= 0).any() else locate_logits.sum() * 0.0",
+    "self.detector(embeddings)": "self.detecter(embeddings)",
+    "self.decoder_criterion(detect_logits, y_anomaly)": "self.detecter_criterion(detect_logits, y_anomaly)",
+    "permute(0, 2, 1).squeeze()": "permute(0, 2, 1).squeeze(1)",
+    "atten_weight.transpose(1, 2), x).squeeze()": "atten_weight.transpose(1, 2), x).squeeze(1)",
+    "argmax(axis=1).squeeze()": "argmax(axis=1).reshape(-1)",
+    "return x[:, :, :-self.chomp_size].contiguous()": "return x[:, :, :-self.chomp_size].contiguous() if self.chomp_size else x"
+  },
+  "architecture_changed": false
+}

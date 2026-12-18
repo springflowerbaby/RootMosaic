@@ -1,0 +1,39 @@
+{
+  "id": "nezha",
+  "name": "Nezha",
+  "upstream": "Nezha",
+  "source": "https://github.com/IntelligentDDS/Nezha/tree/d8140101fdb4e7dfb60d3ef9f64706f382b68470",
+  "datasets": {
+    "RM-TT": {
+      "predictions": "data/RM-TT/predictions/nezha.csv",
+      "scope": "score each fold separately (0 to 3)",
+      "records": [
+        "config/RM-TT/F0/nezha.json",
+        "config/RM-TT/F1/nezha.json",
+        "config/RM-TT/F2/nezha.json",
+        "config/RM-TT/F3/nezha.json"
+      ],
+      "adapters": [
+        "adapters/tools/run_mrcbench_adapter_baselines.py"
+      ],
+      "steps": [
+        "score"
+      ]
+    },
+    "RM-RS": {
+      "predictions": "data/RM-RS/predictions/nezha.csv",
+      "scope": "all folds in one invocation",
+      "records": [
+        "config/RM-RS/nezha.json"
+      ],
+      "adapters": [
+        "adapters/tools/run_rmrs_nezha_repair.py"
+      ],
+      "steps": [
+        "score"
+      ]
+    }
+  },
+  "reference_repository": "https://github.com/IntelligentDDS/Nezha",
+  "implementation_url": "https://github.com/IntelligentDDS/Nezha/tree/d8140101fdb4e7dfb60d3ef9f64706f382b68470"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "lagrca",
+  "name": "LagRCA",
+  "upstream": "LagRCA",
+  "source": "https://github.com/kjhjk566/LagRCA/tree/27ba909210b722813e5febc4135585cef3f5911c",
+  "datasets": {
+    "RM-TT": {
+      "predictions": "data/RM-TT/predictions/lagrca.csv",
+      "scope": "prepare once, score each fold separately (0 to 3)",
+      "records": [
+        "config/RM-TT/F0/lagrca.json",
+        "config/RM-TT/F1/lagrca.json",
+        "config/RM-TT/F2/lagrca.json",
+        "config/RM-TT/F3/lagrca.json"
+      ],
+      "adapters": [
+        "adapters/tools/prepare_eadro_cv_mrcbench.py",
+        "adapters/tools/run_lagrca_mrcbench.py"
+      ],
+      "steps": [
+        "prepare",
+        "score"
+      ]
+    },
+    "RM-RS": {
+      "predictions": "data/RM-RS/predictions/lagrca.csv",
+      "scope": "prepare once, score each fold separately (0 to 3)",
+      "records": [
+        "config/RM-RS/F0/lagrca.json",
+        "config/RM-RS/F1/lagrca.json",
+        "config/RM-RS/F2/lagrca.json",
+        "config/RM-RS/F3/lagrca.json"
+      ],
+      "adapters": [
+        "adapters/tools/prepare_lagrca_rmrs.py",
+        "adapters/tools/run_lagrca_mrcbench.py"
+      ],
+      "steps": [
+        "prepare",
+        "score"
+      ]
+    }
+  },
+  "reference_repository": "https://github.com/kjhjk566/LagRCA",
+  "implementation_url": "https://github.com/kjhjk566/LagRCA/tree/27ba909210b722813e5febc4135585cef3f5911c"
+}

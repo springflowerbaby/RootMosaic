@@ -1,0 +1,40 @@
+{
+  "id": "eadro",
+  "name": "Eadro",
+  "upstream": "Eadro",
+  "source": "https://github.com/BEbillionaireUSD/Eadro/tree/82ff9c9a7a58a9cd2b713aa78754a73c543a15db",
+  "datasets": {
+    "RM-TT": {
+      "predictions": "data/RM-TT/predictions/eadro.csv",
+      "scope": "all folds in one invocation",
+      "records": [
+        "config/RM-TT/eadro.json"
+      ],
+      "adapters": [
+        "adapters/multirca_bench/baselines/eadro/prepare_rmtt.py",
+        "adapters/multirca_bench/baselines/eadro/runner.py"
+      ],
+      "steps": [
+        "prepare",
+        "score"
+      ]
+    },
+    "RM-RS": {
+      "predictions": "data/RM-RS/predictions/eadro.csv",
+      "scope": "all folds in one invocation",
+      "records": [
+        "config/RM-RS/eadro.json"
+      ],
+      "adapters": [
+        "adapters/multirca_bench/baselines/eadro/prepare_rmrs.py",
+        "adapters/multirca_bench/baselines/eadro/runner.py"
+      ],
+      "steps": [
+        "prepare",
+        "score"
+      ]
+    }
+  },
+  "reference_repository": "https://github.com/BEbillionaireUSD/Eadro",
+  "implementation_url": "https://github.com/BEbillionaireUSD/Eadro/tree/82ff9c9a7a58a9cd2b713aa78754a73c543a15db"
+}

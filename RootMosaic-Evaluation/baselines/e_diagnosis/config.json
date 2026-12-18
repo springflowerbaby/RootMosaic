@@ -1,0 +1,42 @@
+{
+  "id": "e_diagnosis",
+  "name": "E-Diagnosis",
+  "upstream": "RCAEval",
+  "source": "https://github.com/phamquiluan/RCAEval/tree/5e96b700445bfb5c599e505ecf37d53bf847bbeb",
+  "datasets": {
+    "RM-TT": {
+      "predictions": "data/RM-TT/predictions/e_diagnosis.csv",
+      "scope": "score each fold separately (0 to 3)",
+      "records": [
+        "config/RM-TT/F0/e_diagnosis.json",
+        "config/RM-TT/F1/e_diagnosis.json",
+        "config/RM-TT/F2/e_diagnosis.json",
+        "config/RM-TT/F3/e_diagnosis.json"
+      ],
+      "adapters": [
+        "adapters/tools/run_rcaeval_metric_mrcbench.py"
+      ],
+      "steps": [
+        "score"
+      ]
+    },
+    "RM-RS": {
+      "predictions": "data/RM-RS/predictions/e_diagnosis.csv",
+      "scope": "score each fold separately (0 to 3)",
+      "records": [
+        "config/RM-RS/F0/e_diagnosis.json",
+        "config/RM-RS/F1/e_diagnosis.json",
+        "config/RM-RS/F2/e_diagnosis.json",
+        "config/RM-RS/F3/e_diagnosis.json"
+      ],
+      "adapters": [
+        "adapters/tools/run_rcaeval_metric_mrcbench.py"
+      ],
+      "steps": [
+        "score"
+      ]
+    }
+  },
+  "reference_repository": "https://github.com/salesforce/PyRCA",
+  "implementation_url": "https://github.com/phamquiluan/RCAEval/blob/5e96b700445bfb5c599e505ecf37d53bf847bbeb/RCAEval/e2e/__init__.py"
+}
