@@ -1,0 +1,10 @@
+{
+  "source": "RCAEval",
+  "k_values": [
+    1,
+    3,
+    5
+  ],
+  "rcd_max_points": 64,
+  "r_definition": "R = number of ground-truth root causes for each case"
+}

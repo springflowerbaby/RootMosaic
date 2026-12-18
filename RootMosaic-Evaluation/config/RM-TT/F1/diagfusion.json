@@ -1,0 +1,10 @@
+{
+  "source": "MRCBench adapter for runnable baseline reproduction",
+  "k_values": [
+    1,
+    3,
+    5
+  ],
+  "r_definition": "R = number of ground-truth root causes for each case",
+  "adapter_note": "Uses a supervised fold-specific service prototype adapter over MRCBench anomaly features."
+}
