@@ -2,7 +2,7 @@
 
 [Reference code · BARO](https://github.com/phamquiluan/baro) | [Adapter base · baro](https://github.com/phamquiluan/baro/tree/e35f4ec1095e5cac891d52de9ad18a5b32a37ec8) | [Configuration](config.json) | [Runner](run.py) | [Setup](../../BASELINES.md)
 
-Run from the evaluation repository root. Replay reads saved rankings. Plan prints commands without running them.
+Run these commands from `RootMosaic-Evaluation/`. The default action scores saved rankings. The plan action prints the adapter commands.
 
 ```sh
 python baselines/baro/run.py

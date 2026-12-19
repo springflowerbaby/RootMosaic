@@ -2,7 +2,7 @@
 
 [Reference code · DiagFusion](https://github.com/AIOps-Lab-NKU/DiagFusion) | [Adapter base · DiagFusion](https://github.com/AIOps-Lab-NKU/DiagFusion/tree/9ec3f73ad3de15cb7bbd51d02fde90af0af26514) | [Configuration](config.json) | [Runner](run.py) | [Setup](../../BASELINES.md)
 
-Run from the evaluation repository root. Replay reads saved rankings. Plan prints commands without running them.
+Run these commands from `RootMosaic-Evaluation/`. The default action scores saved rankings. The plan action prints the adapter commands.
 
 ```sh
 python baselines/diagfusion/run.py
@@ -13,7 +13,7 @@ Outputs under `runs/diagfusion/<dataset>/` contain case scores, fold summaries, 
 
 ## RM-TT
 
-The simplified adapter computes per-service mean anomaly scores for root and non-root examples and a smoothed prior from the training fold. A multi-root example can contribute to several services. It ranks candidates by the adjusted anomaly score plus the prior. No classification loss is fitted on this path. This path does not execute the upstream package.
+The RM-TT adapter builds service prototypes from training-fold observations. For each service, it estimates the mean anomaly score in root and non-root examples and a smoothed root prior. A multi-root run can contribute to several services. The adapter ranks services by the adjusted anomaly score plus the prior. This local scoring rule uses fold statistics in place of the upstream classifier.
 
 * [Rankings](../../data/RM-TT/predictions/diagfusion.csv) | Settings [F0](../../config/RM-TT/F0/diagfusion.json) · [F1](../../config/RM-TT/F1/diagfusion.json) · [F2](../../config/RM-TT/F2/diagfusion.json) · [F3](../../config/RM-TT/F3/diagfusion.json)
 * Adapters [run_mrcbench_adapter_baselines.py](../../adapters/tools/run_mrcbench_adapter_baselines.py)

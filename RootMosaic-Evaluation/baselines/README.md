@@ -1,6 +1,6 @@
 # 12 RCA baselines
 
-Choose a method for configuration, dataset-specific adaptations and commands. The reference column points to the method repository or library. The next column links to the implementation used as the basis for the adapter, before [local changes](../BASELINES.md). The RM-TT ports of DiagFusion, DyCause and Nezha are simplified.
+Choose a method to see its RM-TT and RM-RS implementations, experiment records and commands. The reference column links to the method repository or library. The next column identifies the source revision for comparison. See the [method map](../BASELINES.md#method-map) for the code used on each dataset.
 
 | Method | Reference code | Adapter source base | Entry point | Settings |
 |---|---|---|---|---|

@@ -6,7 +6,7 @@ The native adapter calls the RCAEval implementation. The reference repository is
 
 [Source patch](../../patches/RCAEval.patch) against the linked revision. Apply only for paths using this external checkout.
 
-Run from the evaluation repository root. Replay reads saved rankings. Plan prints commands without running them.
+Run these commands from `RootMosaic-Evaluation/`. The default action scores saved rankings. The plan action prints the adapter commands.
 
 ```sh
 python baselines/microrank/run.py
@@ -17,7 +17,7 @@ Outputs under `runs/microrank/<dataset>/` contain case scores, fold summaries, t
 
 ## RM-TT
 
-Use RCAEval MicroRank on TrainTicket traces. Only observed trace entities can be ranked.
+RCAEval MicroRank derives candidate entities from the captured TrainTicket traces.
 
 * [Rankings](../../data/RM-TT/predictions/microrank.csv) | Settings [F0](../../config/RM-TT/F0/microrank.json) · [F1](../../config/RM-TT/F1/microrank.json) · [F2](../../config/RM-TT/F2/microrank.json) · [F3](../../config/RM-TT/F3/microrank.json)
 * Adapters [run_rcaeval_trace_mrcbench.py](../../adapters/tools/run_rcaeval_trace_mrcbench.py)

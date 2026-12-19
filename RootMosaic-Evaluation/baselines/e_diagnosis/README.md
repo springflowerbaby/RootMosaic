@@ -6,7 +6,7 @@ The RCAEval wrapper loads EpsilonDiagnosis from PyRCA. Install PyRCA for native 
 
 [Source patch](../../patches/RCAEval.patch) against the linked revision. Apply only for paths using this external checkout.
 
-Run from the evaluation repository root. Replay reads saved rankings. Plan prints commands without running them.
+Run these commands from `RootMosaic-Evaluation/`. The default action scores saved rankings. The plan action prints the adapter commands.
 
 ```sh
 python baselines/e_diagnosis/run.py

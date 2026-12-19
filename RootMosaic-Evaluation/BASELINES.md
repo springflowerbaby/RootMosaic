@@ -1,6 +1,6 @@
 # Baseline implementations
 
-The reproducible entry point for the tables is `python reproduce.py`. The files below document the code paths used to prepare inputs and obtain predictions. They include project adapters and evaluators. Upstream packages and raw telemetry are separate inputs.
+Run `python -B reproduce.py --out check` from the evaluation directory to score the archived rankings. This guide describes the adapters, data and dependencies used to generate predictions.
 
 See the [12 method directories](baselines/README.md) for each runner, its pinned code link, adaptation and configuration.
 
@@ -21,19 +21,19 @@ Scripts below are relative to [tools](adapters/tools/) unless a link points else
 | eadro | [Patched upstream network](adapters/multirca_bench/baselines/eadro/), prepare_rmtt.py, runner.py | prepare_rmrs.py and runner.py |
 | diagfusion | Statistical adapter above, fold-specific service prototypes | [Single-label network adapter](adapters/tools/run_rmrs_diagfusion.py) after prepare_rmrs_diagfusion_events.py |
 | nezha | Statistical adapter above, pattern-inspired alarm scoring with graph proximity | [Nezha integration](adapters/tools/run_rmrs_nezha_repair.py), event timestamps, span matching and event-level DAG handling |
-| lagrca | prepare_eadro_cv_mrcbench.py for fold chunks and [LagRCA runner](adapters/tools/run_lagrca_mrcbench.py) | prepare_lagrca_rmrs.py and the same runner |
+| lagrca | Precomputed RM-TT fold chunks and [LagRCA runner](adapters/tools/run_lagrca_mrcbench.py) | prepare_lagrca_rmrs.py and the same runner |
 
-The three TT statistical adapters are simplified implementations. Their results apply to these adapters. The TT BARO script also contains a historical random forest path. That path is excluded from the current Eadro evaluation. The shared [entity mapper](adapters/rootmosaic_eval/entities.py) and [common utilities](adapters/tools/mrcbench_common.py) document the normalization steps.
+For RM-TT, [RootMosaic’s local adapters](adapters/tools/run_mrcbench_adapter_baselines.py) implement the scoring rules for [DyCause](baselines/dycause/README.md), [DiagFusion](baselines/diagfusion/README.md) and [Nezha](baselines/nezha/README.md) directly, independently of their upstream packages. The RM-RS column links to the corresponding upstream integrations. The [entity mapper](adapters/rootmosaic_eval/entities.py) and [common utilities](adapters/tools/mrcbench_common.py) document identifier normalization.
 
 ## Inputs for rerunning individual methods
 
-[Recorded configurations](config/) include per-fold settings from the run summaries, actual Eadro fitting IDs and checkpoint hashes, RS DiagFusion training records and the RS CIRCA, Nezha and DyCause protocols. Some saved summaries record only the cutoffs and scoring rule, especially for CauseLens. [CLI defaults](config/adapter_cli_defaults.json) describe the source snapshot. A default alone does not establish a historical command-line override. No complete lockfile for every original environment was available.
+[Experiment records](config/) include per-fold settings, Eadro fitting IDs and checkpoint hashes, and the RM-RS DiagFusion, CIRCA, Nezha and DyCause records. [CLI defaults](config/adapter_cli_defaults.json) describe the packaged scripts. The recorded settings take precedence when reconstructing a run. For CauseLens, the archived settings cover scoring cutoffs and rules. Supply training options when starting a new run. Install dependencies separately for each upstream environment.
 
 ## Sources and patches
 
 [Source registry](config/sources.json) lists eight upstream repositories, reference revisions and SHA-256 hashes of changed Python files after LF normalization. Five methods use RCAEval. For those methods, the links identify the implementation evaluated here. [Snapshot hashes](config/upstream_files.csv) document the local source inventory. Source links refer to external repositories under their respective terms.
 
-For CauseLens, LagRCA and DiagFusion the original checkout metadata was unavailable. Their linked revisions were selected by comparing the local Python sources against public repositories. They provide a reference for reconstruction. The original training commits remain unconfirmed. The other revisions come from local checkout metadata.
+For CauseLens, LagRCA and DiagFusion, the registry identifies comparison revisions selected by matching archived Python files to public repositories. These revisions serve as patch and verification bases. The original training commits are unknown for these three methods. The other entries use the recorded checkout revisions.
 
 Use the [source registry](config/sources.json) to check out the recorded revision in a clean external directory. The [patches](patches/) cover changes to RCAEval, Nezha, DyCause, LagRCA and CauseLens. For example, from the evaluation directory on a POSIX shell, after creating the workspace described below, use
 
@@ -52,7 +52,7 @@ Use the corresponding name and revision for the other patches. Eadro uses a sepa
 
 ## Workspace
 
-For a new adapter workspace run the following from the repository root. Use an empty destination path that does not yet exist. Omit the last argument if you do not need Eadro.
+For a new adapter workspace run the following from the evaluation directory. Use an empty destination path that does not yet exist. Omit the last argument if you do not need Eadro.
 
 ```sh
 python stage_adapters.py ../rm-work --eadro-original /path/to/Eadro/codes/model.py
@@ -67,15 +67,15 @@ The staging tool works offline. It exports the original fold IDs into the per-fo
 
 ## Native execution
 
-Run commands from the evaluation repository. Print a plan before using the native action. Each native invocation runs one step with the current Python interpreter in the staged workspace. For example, after supplying the RM-TT dataset and patched RCAEval checkout, run
+Run commands from the evaluation directory. Print a plan before using the native action. Each native invocation runs one step with the current Python interpreter in the staged workspace. For example, after supplying the RM-TT dataset and patched RCAEval checkout, run
 
 ```sh
 python baselines/rcd/run.py --dataset RM-TT --action plan --fold 0
 python baselines/rcd/run.py --dataset RM-TT --action native --workspace ../rm-work --fold 0 --step score
 ```
 
-Follow the step order in the [individual guides](baselines/). For Eadro supply the worker via `--hawkes-python` and its dependencies via `--hawkes-deps` at preparation. For CauseLens the launcher expects `--legacy-site` and user-supplied `--upstream-args` as its last option, with graph and output paths matching the plan. Specify the actual result file with `--rca-json` at scoring. Historical command overrides are incomplete.
+Follow the step order in the [individual guides](baselines/). For Eadro supply the worker via `--hawkes-python` and its dependencies via `--hawkes-deps` at preparation. For CauseLens the launcher expects `--legacy-site` and user-supplied `--upstream-args` as its last option, with graph and output paths matching the plan. Specify the actual result file with `--rca-json` at scoring.
 
 The native runners retain their original output formats under the staged workspace, including method-specific subdirectories of `outputs/` or `reruns/`. They do not replace the archived predictions. To evaluate new outputs, use a separate copy, normalize entity IDs, and supply one row per test sample in the same four-column format as the [prediction files](data/RM-TT/predictions/). Preserve empty rankings. Run `python reproduce.py --out check` in that copy. The bundled regression tests target the frozen results.
 
-The offline tests exercise the archived rankings and validate command construction. They do not certify a fresh training run in every historical environment.
+The offline tests check the archived rankings and the command arguments. Native training uses the separate environments and data described above.

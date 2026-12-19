@@ -4,7 +4,7 @@
 
 [Source patch](../../patches/DyCause.patch) against the linked revision. Apply only for paths using this external checkout.
 
-Run from the evaluation repository root. Replay reads saved rankings. Plan prints commands without running them.
+Run these commands from `RootMosaic-Evaluation/`. The default action scores saved rankings. The plan action prints the adapter commands.
 
 ```sh
 python baselines/dycause/run.py
@@ -15,7 +15,7 @@ Outputs under `runs/dycause/<dataset>/` contain case scores, fold summaries, the
 
 ## RM-TT
 
-Simplified implementation combining Granger and anomaly scores. This path does not execute the upstream package.
+The RM-TT adapter selects the service with the highest anomaly score as the reference. It computes a Granger score from each other service to that reference and ranks services by `anomaly × (1 + Granger score)`. The reference receives a Granger score of zero. This calculation runs in the local adapter independently of the upstream package.
 
 * [Rankings](../../data/RM-TT/predictions/dycause.csv) | Settings [F0](../../config/RM-TT/F0/dycause.json) · [F1](../../config/RM-TT/F1/dycause.json) · [F2](../../config/RM-TT/F2/dycause.json) · [F3](../../config/RM-TT/F3/dycause.json)
 * Adapters [run_mrcbench_adapter_baselines.py](../../adapters/tools/run_mrcbench_adapter_baselines.py)

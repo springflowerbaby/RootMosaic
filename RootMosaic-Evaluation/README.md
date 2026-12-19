@@ -1,48 +1,68 @@
-# RootMosaic-Evaluation
+# RootMosaic Evaluation
 
-[12 baseline entry points](baselines/README.md) · [Raw-data setup](BASELINES.md) · [Evaluation protocol](PROTOCOL.md) · [RootMosaic collection code](../README.md)
+[Benchmark overview](../README.md) · [12 RCA methods](baselines/README.md) · [Evaluation protocol](PROTOCOL.md) · [Adapter setup](BASELINES.md)
 
-This repository contains the evaluation code and saved rankings for 12 RCA methods on RM-TT and RM-RS. 
+RootMosaic evaluates how well root cause analysis (RCA) methods locate individual faults and recover the complete set of root entities when faults occur together. This directory contains the evaluation code, experiment records and saved rankings for TrainTicket (RM-TT) and RecShop (RM-RS).
 
-## Quick start
+## Recompute scores
 
-From this directory, use Python 3.10 or newer. The scoring path uses the standard library only.
+Run these commands from `RootMosaic-Evaluation/` using Python 3.10 or later. Scoring and tests use the standard library.
 
 ```sh
-python -B reproduce.py
-python -B audit_pairs.py
-python -B inspect_pair.py --dataset RM-TT --method eadro --pair-id rmtt-001c0441f2e8
+python -B reproduce.py --out check
 python -B -m unittest -v test_replay test_baselines
 ```
 
-The first command writes CSVs under [results](results/). To keep the included reference outputs unchanged, use `python -B reproduce.py --out check`. The second command checks pair selection in both systems and reports [annotation coverage](annotations/README.md). The third command shows the two test folds, checkpoint hashes, training membership and ranks for one paired target. The tests also regenerate the scores in a temporary directory and rerank all 250 RM-TT BARO cases from stored metric scores. For optional Figure 5 rendering, install Matplotlib and run `python plot_figure5.py` after the default replay. It reads `results/figure5.csv` and writes PDF, SVG and PNG files.
+The first command scores the saved rankings and writes CSVs to `check/`. The tests compare the individual method summaries with the [archived results](results/) for both systems.
 
-| Dataset | Scenarios | Fault runs | Predictions | Paired comparisons per method |
+| Dataset | Fault scenarios | Fault runs | Prediction records | Matched pairs per method |
 |---|---:|---:|---:|---:|
 | [RM-TT](data/RM-TT/) | 50 | 250 | 3,000 | 285 |
 | [RM-RS](data/RM-RS/) | 69 | 345 | 4,140 | 390 |
 
-## Run one method
+Each method contributes one record per fault run. The [scoring protocol](PROTOCOL.md#entity-and-ranking-evaluation) describes entity matching, empty rankings and aggregation across folds.
 
-Each [method directory](baselines/) has a runner, a configuration file, links to upstream code and separate adaptation notes for each dataset. For example, to replay MicroRank on RM-TT and inspect its native command on RM-RS, run
+## Explore a method
 
 ```sh
 python -B baselines/microrank/run.py --dataset RM-TT
 python -B baselines/microrank/run.py --action plan --dataset RM-RS --fold 0
 ```
 
-## Where to look
+The first command scores MicroRank’s archived RM-TT predictions and writes results to `runs/microrank/RM-TT/`. The second displays the RM-RS fold 0 command for processing raw data.
 
-| Question | Files |
+The [method directory](baselines/README.md) links each method to its reference code, configuration and dataset-specific implementation. The [adapter guide](BASELINES.md) lists the inputs, dependencies and commands for running the methods on raw telemetry.
+
+## Inspect paired comparisons
+
+Figure 5 tracks whether the same target appears in the top three under isolated and combined fault conditions. Each run uses its own test-fold prediction. For trained methods, cross-fold pairs can use different fitted models.
+
+```sh
+python -B audit_pairs.py
+python -B inspect_pair.py --dataset RM-TT --method eadro --pair-id rmtt-001c0441f2e8
+```
+
+The audit checks pair selection and summarizes [interaction and role annotations](annotations/README.md). The Eadro example reports each run’s test fold, checkpoint hash, training membership and target rank.
+
+| Evaluation inputs | TrainTicket | RecShop |
+|---|---|---|
+| Entity IDs and aliases | [RM-TT entities](data/RM-TT/entities.json) | [RM-RS entities](data/RM-RS/entities.json) |
+| Scenario and sample assignments | [RM-TT folds](data/RM-TT/folds.json) | [RM-RS folds](data/RM-RS/folds.json) |
+| Ranked entities by method | [RM-TT predictions](data/RM-TT/predictions/) | [RM-RS predictions](data/RM-RS/predictions/) |
+| Paired runs and target entities | [RM-TT pairs](data/RM-TT/pairs.jsonl) | [RM-RS pairs](data/RM-RS/pairs.jsonl) |
+
+## Results and supporting data
+
+| Output | Analysis |
 |---|---|
-| What implementation and configuration produced the rankings? | [Method guide](BASELINES.md), [adapter sources](adapters/), [run settings and CLI defaults](config/) |
-| Which runs belong to each fold? | [RM-TT](data/RM-TT/folds.json), [RM-RS](data/RM-RS/folds.json). Both list train/test IDs and scenario IDs. Actual supervised training subsets are in the method configs. |
-| Which rankings were scored? | [RM-TT](data/RM-TT/predictions/) and [RM-RS](data/RM-RS/predictions/), one CSV per method. Entity IDs are normalized, in descending rank order, separated by pipes. Empty lists are retained. |
-| Which entities are eligible or missing? | Each dataset has an entity registry. [Observed output coverage](results/candidate_coverage.csv) lists entities ever emitted and roots never emitted. Output coverage alone does not establish a method's full candidate space. |
-| Which samples are paired? | [RM-TT](data/RM-TT/pairs.jsonl) and [RM-RS](data/RM-RS/pairs.jsonl), with target, mechanism, replicate, matching evidence and both folds. [Protocol](PROTOCOL.md) explains the model choice. |
-| How are tables generated? | [Replay script](reproduce.py), [scoring](adapters/rootmosaic_eval/metrics.py), [per-case scores](results/per_case.csv), [fold and method breakdown](results/by_method_fold.csv) |
-| Which figures and tables can I inspect? | [Table 4](results/table4.csv), [Table 5](results/table5.csv), [Table 6](results/table6.csv), [Table 7](results/table7.csv), [Figure 5](results/figure5.csv), [pair outcomes](results/paired_observations.csv) |
+| [Table 4](results/table4.csv) | Performance by method, with [per-run scores](results/per_case.csv) and [fold summaries](results/by_method_fold.csv) |
+| [Table 5](results/table5.csv) | Performance by number of distinct labeled roots |
+| [Table 6](results/table6.csv) and [Table 7](results/table7.csv) | Performance by [RM-TT](data/RM-TT/groups.csv) and [RM-RS](data/RM-RS/groups.csv) scenario groups |
+| [Figure 5](results/figure5.csv) | Top-three detection transitions and [individual paired observations](results/paired_observations.csv) |
+| [Prediction coverage](results/candidate_coverage.csv) | Distinct entity counts, labeled roots absent from all saved rankings, empty rankings and recorded errors by method and dataset |
 
-## Scope
+To render Figure 5, install Matplotlib and run `python -B plot_figure5.py`. It reads `results/figure5.csv` and writes PDF, SVG and PNG files to `results/`.
 
-The [SHA-256 manifest](SHA256SUMS) covers the distributed files before local reruns. The saved-ranking evaluation is self-contained. Training or inferring from raw telemetry additionally requires the datasets, upstream software, model-specific dependencies and, in some cases, legacy input files. [Baseline setup](BASELINES.md) describes what is bundled and what must be supplied externally. No model weights, raw telemetry or third-party repository histories are bundled. Only the 12 methods used in the main evaluation are scored.
+The [cell-by-cell comparison](results/manuscript_comparison.csv) identifies matches and differences between the recomputed scores and the submitted tables. The [protocol](PROTOCOL.md#source-versions) explains the differences and links to the historical calculations.
+
+[File checksums](SHA256SUMS)

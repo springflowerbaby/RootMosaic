@@ -97,7 +97,6 @@ RootMosaic/
 ├── README.md
 ├── RecShop/                         # RecShop platform and collection workflow
 ├── RootMosaic-Evaluation/           # Baselines, splits, predictions and evaluation
-├── RootMosaic-LLM-Baseline/         # LLM-based baseline (RCLAgent-V2) results
 └── rootmosaic-trainticket-collector/ # TrainTicket collection workflow
 ```
 
@@ -122,17 +121,15 @@ experiment environment and inspect the generated validation reports.
 
 [Evaluation code](RootMosaic-Evaluation/README.md) · [12 baseline adapters](RootMosaic-Evaluation/baselines/README.md) · [Fold and pairing protocol](RootMosaic-Evaluation/PROTOCOL.md) · [Reported vs. recomputed values](RootMosaic-Evaluation/results/manuscript_comparison.csv)
 
-To reproduce the scores from 7,140 saved rankings, use Python 3.10 or later.
+Use Python 3.10 or later to score 7,140 prediction records across 12 methods and 595 fault runs.
 
 ~~~sh
 cd RootMosaic-Evaluation
-python reproduce.py
-python audit_pairs.py
+python -B reproduce.py --out check
+python -B audit_pairs.py
 ~~~
 
-The [evaluation README](RootMosaic-Evaluation/README.md) lists differences between historical and recomputed tables. Raw inference additionally requires telemetry and upstream implementations.
-
-The [LLM-based baseline](RootMosaic-LLM-Baseline/README.md) reports RCLAgent-V2 on all 595 fault runs, with per-run model inputs, rankings and metrics. Run `python scripts/tables.py` in that directory to reproduce its tables.
+The [evaluation guide](RootMosaic-Evaluation/README.md) explains how to inspect rankings, trace paired predictions and compare results with the submitted tables. For experiments on raw telemetry, see the [adapter setup](RootMosaic-Evaluation/BASELINES.md).
 
 RootMosaic supports ranking-based localization and paired analysis of
 localization changes under fault composition.
@@ -149,16 +146,15 @@ localization changes under fault composition.
 Here, **R is the number of distinct ground-truth root-cause entities** and is
 used only as an evaluation cutoff. Normalize candidate identifiers and remove
 duplicates while preserving ranking order before scoring. The first four
-metrics are computed per sample; report the averaging and data-split protocol
-alongside aggregate results.
+metrics are computed per sample. The [evaluation protocol](RootMosaic-Evaluation/PROTOCOL.md) describes aggregation and scenario-level splits.
 
-For paired analysis, match samples by target entity, fault type, injection
-mechanism, and replicate identifier, and document validity exclusions. Matching
-these fields alone does not establish equal workload or fault intensity.
-The two conditional rates use different denominators, are undefined when their
-respective denominators are zero, and cannot be subtracted to obtain a net
-change. They describe localization outcomes rather than establish fault
-interaction mechanisms.
+Each pair matches a target entity, fault type, injection mechanism and replicate.
+The [pairing protocol](RootMosaic-Evaluation/PROTOCOL.md#paired-analysis-and-figure-5)
+describes workload checks, parameter matching and fold selection. MaskingRate@3
+conditions on an initial hit and EnhancementRate@3 on an initial miss. Each rate
+is defined when its own denominator is positive. The rates describe changes in
+localization. [Interaction labels](RootMosaic-Evaluation/annotations/README.md)
+describe the fault scenarios.
 
 ### Using the benchmark
 
@@ -176,7 +172,5 @@ interaction mechanisms.
 Licensing is component-specific. See [RecShop's license](RecShop/LICENSE.md)
 and the TrainTicket collector's
 [third-party notices](rootmosaic-trainticket-collector/THIRD_PARTY_NOTICES.md).
-The RCLAgent-V2 adapter keeps its upstream
-[MIT license](RootMosaic-LLM-Baseline/adapter/LICENSE).
 Dataset licenses are specified separately by their releases; code licenses
 do not automatically apply to the datasets or external model assets.

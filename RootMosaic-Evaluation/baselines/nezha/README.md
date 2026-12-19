@@ -4,7 +4,7 @@
 
 [Source patch](../../patches/Nezha.patch) against the linked revision. Apply only for paths using this external checkout.
 
-Run from the evaluation repository root. Replay reads saved rankings. Plan prints commands without running them.
+Run these commands from `RootMosaic-Evaluation/`. The default action scores saved rankings. The plan action prints the adapter commands.
 
 ```sh
 python baselines/nezha/run.py
@@ -15,7 +15,7 @@ Outputs under `runs/nezha/<dataset>/` contain case scores, fold summaries, the T
 
 ## RM-TT
 
-The historical simplified adapter uses anomaly scores and a graph proximity term. Its [edge list](../../adapters/tools/mrcbench_common.py) is REC_SHOP_EDGES. None of the 21 distinct RM-TT entities in the archived rankings occur in that graph. In the [adapter](../../adapters/tools/run_mrcbench_adapter_baselines.py), the entry itself has distance zero. Other unconnected candidates receive the default proximity of 0.25. This result does not measure the benefit of a TrainTicket service graph. A topology-corrected rerun would be a different experiment.
+The RM-TT [adapter](../../adapters/tools/run_mrcbench_adapter_baselines.py) ranks candidates using anomaly magnitude, persistence and graph proximity. It selects the highest-scoring service as the reference. The [configured RecShop edge list](../../adapters/tools/mrcbench_common.py) has no nodes in common with the 21 TrainTicket entities in the archived rankings. The reference therefore receives proximity 1 and all other ranked entities receive the default 0.25. This scoring rule runs in the local adapter independently of the upstream package.
 
 * [Rankings](../../data/RM-TT/predictions/nezha.csv) | Settings [F0](../../config/RM-TT/F0/nezha.json) · [F1](../../config/RM-TT/F1/nezha.json) · [F2](../../config/RM-TT/F2/nezha.json) · [F3](../../config/RM-TT/F3/nezha.json)
 * Adapters [run_mrcbench_adapter_baselines.py](../../adapters/tools/run_mrcbench_adapter_baselines.py)

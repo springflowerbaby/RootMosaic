@@ -2,7 +2,7 @@
 
 [Reference code · Eadro](https://github.com/BEbillionaireUSD/Eadro) | [Adapter base · Eadro](https://github.com/BEbillionaireUSD/Eadro/tree/82ff9c9a7a58a9cd2b713aa78754a73c543a15db) | [Configuration](config.json) | [Runner](run.py) | [Setup](../../BASELINES.md)
 
-Run from the evaluation repository root. Replay reads saved rankings. Plan prints commands without running them.
+Run these commands from `RootMosaic-Evaluation/`. The default action scores saved rankings. The plan action prints the adapter commands.
 
 ```sh
 python baselines/eadro/run.py

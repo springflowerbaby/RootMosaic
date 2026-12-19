@@ -1,7 +1,6 @@
 """Build a CauseLens graph dataset from LagRCA/Eadro-style chunks.
 
-This is a lightweight data-entry adapter used for baseline experiments.  It
-does not modify CauseLens model code; it only writes the file layout consumed by
+This adapter converts the input chunks to the file layout expected by
 ``causelens/RCA/dataset.py``:
 
   <out>/graph_nodes.csv
