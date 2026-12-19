@@ -19,9 +19,9 @@ The datasets themselves are distributed separately with RootMosaic.
 
 - **A_nonthinking_512**: earlier adapter, non-thinking mode, `max_tokens` 512.
 - **B_thinking_4096** (main result): trace selection following RCLAgent-V2's TrainTicket (Nezha) preprocessing. Per run, up to five traces with the longest root-span duration within the fault observation window, with health-check probes excluded. Thinking mode, `max_tokens` 4096.
-- **B_thinking_8192_rerun** (supplementary): the 13 runs that failed under B_thinking_4096 (12 truncated, 1 empty answer), re-run once with `max_tokens` 8192. Every other run keeps its 4096 result.
+- **B_thinking_8192_rerun** (supplementary): the 13 runs that failed under B_thinking_4096 (12 truncated, 1 empty response), re-run once with `max_tokens` 8192. Every other run keeps its 4096 result.
 
-Per-trace rankings are fused by reciprocal rank. RCLAgent-V2's best-of-N selection is not used because it needs ground truth. Unranked runs count as misses: 20 RM-RS runs have no trace in the fault window, under every configuration.
+Per-trace rankings are fused by reciprocal rank. RCLAgent-V2's best-of-N selection is not used because it needs ground truth. Unranked runs score zero and stay in the denominator (N = 595), so every configuration is scored on the same runs and a missing ranking counts as a localization failure. Under B_thinking_4096 there are 33 such runs, marked by `status` in `per-run.jsonl`: 20 RM-RS runs with no trace in the fault window under every configuration (`empty`), and the 13 failed runs above (`failed`).
 
 ## Main result (B_thinking_4096)
 
